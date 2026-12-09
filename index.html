@@ -197,6 +197,9 @@
     .chip-pop input[type=number] { font-size: 16px; } /* 16px stops iOS zooming in on focus */
     footer { left: 0; right: 0; text-align: center; }
     #status { display: none; }
+    #answer { padding-left: 0; padding-right: 0; }
+    .ans-wrap > :not(.video) { margin-left: 12px; margin-right: 12px; }
+    .video { border-radius: 0; }
     .ctl { padding: 0 8px; font-size: 13px; }
     .ctl kbd { display: none; }
     #title-card { top: 56px; left: 8px; right: 8px; transform: none; }
@@ -574,7 +577,7 @@ function wcInfo(m) {
 function wcFileText(list) {
   const help = [
     'World Cup boulders used by the "World Cup" category. Built automatically from the OnlineObservation archive; new scans are added when the page finds them.',
-    'Each entry is one boulder: event, year, place, round, gender, number (wall = the wall letter some scans add; edition = 1st/2nd event at the same venue that year).',
+    'Each entry is one boulder: event, year, place, round, gender, number (wall = the wall letter some scans add; edition = 1st/2nd event at the same venue that year; wallHeight = this wall\'s real height in metres, overriding Settings).',
     'To drop a boulder, set "exclude": true on it (deleting the line would make it come back). You can fix any field by hand; edits are kept.',
     '"video" is the YouTube id of the full-round replay and "t" the second this boulder starts, or "t0" the second the round’s climbing starts when the boulder itself has no time ("video": "" means none was found). Found once per round with Settings > Find replays; a time saved with Set timestamp (betas.json) wins.',
   ];
@@ -918,11 +921,13 @@ async function calibrateGhost(attempt = 0) {
   const low = hits.filter(h => h.p[2] > floorZ + span * .08 && h.p[2] < floorZ + span * .4);
   const spot = (low.length ? low : hits).slice().sort((p, q) => Math.abs(p.sx - aimX) - Math.abs(q.sx - aimX))[0];
   const toCam = [cam.position[0] - spot.p[0], cam.position[1] - spot.p[1]];
-  const len = Math.hypot(...toCam) || 1, step = .4 * span / S.wallHeight;
+  const len = Math.hypot(...toCam) || 1, step = .4 * span / wallH();
   ghost.base = [spot.p[0] + toCam[0] / len * step, spot.p[1] + toCam[1] / len * step, floorZ];
   setGhost(S.ghost);
 }
-function unitsPerM() { return ghost.span ? ghost.span / S.wallHeight : null; }
+// A boulder in worldcup.json can set its own "wallHeight" (m); otherwise the Settings value is used.
+const wallH = () => (cur && cur.wc && cur.wc.wallHeight) || S.wallHeight;
+function unitsPerM() { return ghost.span ? ghost.span / wallH() : null; }
 function project(p, cam, fov, W, H) {
   const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
