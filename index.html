@@ -84,11 +84,13 @@
   #fly-hint { position: absolute; top: 150px; left: 50%; transform: translateX(-50%); background: rgba(17,18,20,.9); border: 1px solid var(--line); color: var(--chalk); padding: 8px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; transition: opacity .3s var(--ease); pointer-events: none; }
   #fly-layer.locked #fly-hint { opacity: 0; }
   #fly-cross { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1.5px solid rgba(236,238,241,.7); pointer-events: none; }
-  #fly-pad { position: absolute; left: 12px; bottom: 96px; display: none; grid-template-columns: repeat(3, 48px); gap: 6px; }
-  #fly-pad button { height: 48px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(17,18,20,.7); color: var(--chalk); font-size: 13px; font-weight: 500; user-select: none; -webkit-user-select: none; }
+  .fly-pad { position: absolute; bottom: 96px; display: none; grid-template-columns: repeat(3, 52px); gap: 6px; touch-action: none; }
+  #fly-pad { left: 12px; } #look-pad { right: 12px; }
+  .fly-pad .lbl { grid-column: 1 / -1; text-align: center; font-size: 11px; color: var(--muted); }
+  .fly-pad button { height: 52px; touch-action: none; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(17,18,20,.7); color: var(--chalk); font-size: 18px; font-weight: 500; user-select: none; -webkit-user-select: none; }
   @media (hover: hover) { .web-touch { display: none; } }
-  #fly-pad button:active { background: var(--panel-3); }
-  @media (hover: none) { #fly-pad { display: grid; } .fly-keys { display: none; } }
+  .fly-pad button:active { background: var(--panel-3); }
+  @media (hover: none), (pointer: coarse) { .fly-pad { display: grid; } .fly-keys { display: none; } }
   #place-hint div { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); background: rgba(17,18,20,.9); border: 1px solid var(--line); color: var(--chalk); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 
   #title-card { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; text-align: center; pointer-events: none; }
@@ -123,8 +125,8 @@
   .ans-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .ans-head h2 { margin: 0; font-weight: 500; font-size: clamp(20px, 2.6vw, 28px); letter-spacing: -.01em; }
   .ans-head .meta { color: var(--muted); font-size: 14px; margin-top: 4px; white-space: pre-line; }
-  .video { aspect-ratio: 16/9; width: 100%; background: #000; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .video iframe { width: 100%; height: 100%; border: 0; }
+  .video { aspect-ratio: 16/9; width: 100%; flex-shrink: 0; min-height: 180px; background: #000; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .video iframe, .video #yt-slot { width: 100%; height: 100%; border: 0; display: block; }
   .novideo { text-align: center; padding: 24px; color: var(--muted); display: flex; flex-direction: column; gap: 16px; align-items: center; }
   .novideo a.yt { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); text-decoration: none; padding: 12px 20px; border-radius: 10px; font-weight: 500; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -284,10 +286,16 @@
   </div></div>
   <div id="fly-layer">
     <div id="fly-cross"></div>
-    <div id="fly-hint"><span class="fly-keys">Click to look with the mouse · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · <kbd>F</kbd> exit</span><span class="web-touch">Drag to look · hold the pad to move</span></div>
-    <div id="fly-pad">
-      <button data-k="e">Up</button><button data-k="w">▲</button><button data-k="q">Down</button>
+    <div id="fly-hint"><span class="fly-keys">Click to look with the mouse · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · <kbd>F</kbd> exit</span><span class="web-touch">Drag or use the arrows to look · hold the pad to move</span></div>
+    <div id="fly-pad" class="fly-pad">
+      <span class="lbl">Move</span>
+      <button data-k="e" style="font-size:12px">Up</button><button data-k="w">▲</button><button data-k="q" style="font-size:12px">Down</button>
       <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+    </div>
+    <div id="look-pad" class="fly-pad">
+      <span class="lbl">Look</span>
+      <span></span><button data-k="arrowup">↑</button><span></span>
+      <button data-k="arrowleft">←</button><button data-k="arrowdown">↓</button><button data-k="arrowright">→</button>
     </div>
   </div>
   <div id="place-hint"><div>Tap where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
@@ -975,7 +983,7 @@ $('place-hint').onclick = e => {
    First-person camera: mouse (pointer lock) or touch drag to look, WASD to move, E/Q up/down, Shift faster.
    The viewer's z axis is up. Speed is in metres per second, using the same wall-height scale as the ghost. */
 const fly = { on: false, keys: new Set(), yaw: 0, pitch: 0, pos: null, raf: 0, last: 0, busy: false, dirty: false, drag: null };
-const FLY_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e']);
+const FLY_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 async function startFly() {
   if (fly.on || !api || phase !== 'observe') return;
   const cam = await call('getCameraLookAt'); if (!cam || !api) return;
@@ -985,6 +993,9 @@ async function startFly() {
   fly.camDist = Math.hypot(...d) || 1;
   fly.on = true; fly.keys.clear(); fly.dirty = false; fly.last = performance.now();
   $('fly-layer').classList.add('on'); $('btn-fly').classList.add('on');
+  // Keep the pads above the control bar, which wraps to two rows on phones.
+  const padBottom = $('controls').offsetHeight + 28 + 'px';
+  for (const p of document.querySelectorAll('.fly-pad')) p.style.bottom = padBottom;
   fly.raf = requestAnimationFrame(flyFrame);
 }
 function stopFly() {
@@ -1016,6 +1027,9 @@ function flyFrame(t) {
   if (k.has('w')) add(f, 1); if (k.has('s')) add(f, -1);
   if (k.has('d')) add(rt, 1); if (k.has('a')) add(rt, -1);
   if (k.has('e')) mv[2] += 1; if (k.has('q')) mv[2] -= 1;
+  const turn = 1.4 * dt; // rad/s for the arrow keys / look pad
+  if (k.has('arrowleft')) flyLook(-turn, 0, 1); if (k.has('arrowright')) flyLook(turn, 0, 1);
+  if (k.has('arrowup')) flyLook(0, -turn, 1); if (k.has('arrowdown')) flyLook(0, turn, 1);
   const len = Math.hypot(...mv);
   if (len) { fly.pos = fly.pos.map((p, i) => p + mv[i] / len * v); fly.dirty = true; }
   if (!fly.dirty || fly.busy || !api) return;
@@ -1029,7 +1043,7 @@ function flyLook(dx, dy, s) {
 }
 const flyLayer = $('fly-layer');
 flyLayer.addEventListener('pointerdown', e => {
-  if (e.target.closest('#fly-pad')) return;
+  if (e.target.closest('.fly-pad')) return;
   if (e.pointerType === 'mouse' && flyLayer.requestPointerLock) { try { flyLayer.requestPointerLock(); } catch {} return; }
   fly.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; flyLayer.setPointerCapture(e.pointerId);
 });
@@ -1040,7 +1054,7 @@ flyLayer.addEventListener('pointermove', e => {
 const endDrag = e => { if (fly.drag && fly.drag.id === e.pointerId) fly.drag = null; };
 flyLayer.addEventListener('pointerup', endDrag); flyLayer.addEventListener('pointercancel', endDrag);
 document.addEventListener('pointerlockchange', () => flyLayer.classList.toggle('locked', document.pointerLockElement === flyLayer));
-for (const b of document.querySelectorAll('#fly-pad button')) {
+for (const b of document.querySelectorAll('.fly-pad button')) {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); fly.keys.add(k); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => fly.keys.delete(k));
