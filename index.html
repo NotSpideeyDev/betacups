@@ -102,6 +102,8 @@
   #timer.loading { font-size: clamp(16px, 3vh, 24px); letter-spacing: 0; color: var(--muted); }
   /* While the scan loads, only "Next" is available; the timer, ghost and reveal wait for the model. */
   #stage.loading #controls .ctl:not(#btn-next) { display: none !important; }
+  /* Next only appears once the beta has been revealed (or while a scan loads, in case it fails). */
+  #stage:not(.loading):not(.revealed) #btn-next { display: none; }
 
   #controls { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: rgba(17,18,20,.86); border: 1px solid var(--line); padding: 4px; border-radius: 14px; backdrop-filter: blur(6px); width: max-content; max-width: calc(100vw - 32px); }
   .ctl { height: 36px; background: var(--panel-2); color: var(--chalk); border: 1px solid transparent; border-radius: 10px; padding: 0 12px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
@@ -722,6 +724,7 @@ function unloadModel() {
 async function spin(given) {
   if (phase === 'loading' && !cur && !given) return;
   phase = 'loading';
+  $('stage').classList.remove('revealed');
   unloadModel();
   resetTimer(); $('timer').textContent = ''; closeAnswer(); $('settings').classList.remove('open'); $('logbook').classList.remove('open');
   $('start').classList.add('hidden'); $('reel').classList.add('show');
@@ -1193,6 +1196,7 @@ function searchQuery(m) {
 async function reveal() {
   if (!cur || (phase !== 'observe' && phase !== 'answer')) return;
   phase = 'answer';
+  $('stage').classList.add('revealed');
   stopFly();
   stopTimer();
   const m = cur;
@@ -1792,7 +1796,7 @@ window.addEventListener('keydown', e => {
     } else if (phase === 'answer') spin();
   }
   else if (k === 'b' && phase === 'observe') reveal();
-  else if (k === 'n' && phase !== 'idle') spin();
+  else if (k === 'n' && phase !== 'idle' && (phase !== 'observe' || $('stage').classList.contains('revealed'))) spin();
   else if (k === 'g' && phase !== 'idle') $('btn-ghost').click();
   else if (k === 't' && phase !== 'idle') setThoughtsVisible(!S.showThoughts);
   else if (k === 'f' && phase === 'observe') $('btn-fly').click();
