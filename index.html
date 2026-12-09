@@ -202,7 +202,7 @@
 
 <section id="start">
   <h1>Find the<br><span>beta</span></h1>
-  <p>A random boulder from the OnlineObservation 3D archive. Read it against the clock, plan your sequence, then see how it was climbed.</p>
+  <p>A random boulder from the OnlineObservation 3D archive. Figure out the beta, then see how it was climbed.</p>
   <button class="big-btn" id="spin">Spin a boulder</button>
   <div class="chips" id="summary"></div>
   <div class="hint"><kbd>Space</kbd> spin / start / reveal · <kbd>G</kbd> ghost · <kbd>N</kbd> next</div>
@@ -235,7 +235,7 @@
   <div id="status"></div>
   <aside id="thoughts">
     <div class="note-head"><span><svg class="i"><use href="#i-pen"/></svg>Your beta</span><button class="x" id="thoughts-close" title="Hide (T)" aria-label="Hide"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <textarea id="thoughts-text" placeholder="How would you climb it? Start position, sequence, crux, where to rest, what could go wrong…"></textarea>
+    <textarea id="thoughts-text" placeholder="How would you climb it?"></textarea>
     <small>Saved to your logbook as you type.</small>
   </aside>
   <div id="controls">
@@ -301,7 +301,7 @@
     <input type="number" id="set-height" min="1" max="2.3" step="0.01">
     <label for="set-wall" class="mt12">Assumed wall height (m)</label>
     <input type="number" id="set-wall" min="2" max="8" step="0.1">
-    <small>The archive's scans aren't in real-world units, so the ghost is scaled from the scanned floor-to-top height of each wall. IFSC boulder walls are about 4.5 m; adjust if a scan looks off.</small>
+    <small>The archive's scans aren't in real-world units, so the ghost is scaled from the scanned floor-to-top height of each wall. IFSC boulder walls are about 4.5 m, so adjust if a scan looks off.</small>
   </div>
 
   <div class="field local-only">
