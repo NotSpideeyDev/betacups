@@ -962,6 +962,18 @@ function stopFly() {
   fly.on = false; fly.keys.clear(); cancelAnimationFrame(fly.raf);
   if (document.pointerLockElement === $('fly-layer')) document.exitPointerLock();
   $('fly-layer').classList.remove('on', 'locked'); $('btn-fly').classList.remove('on');
+  // While flying the orbit centre sits just in front of the camera, so orbiting afterwards would spin in place.
+  // Move it to the wall point under the crosshair (or back to the old orbit distance) so rotating works normally.
+  if (!api || phase !== 'observe' || !fly.pos) return;
+  const a = api, pos = fly.pos, f = flyDir(), [W, H] = size();
+  const fallback = () => pos.map((p, i) => p + f[i] * fly.camDist);
+  const to = setTimeout(() => a === api && call('setCameraLookAt', pos, fallback(), 0), 800);
+  a.pickFromScreen([W / 2, H / 2], (err, h) => {
+    clearTimeout(to);
+    if (a !== api || fly.on) return;
+    const hit = !err && h && h.position3D ? [h.position3D[0], h.position3D[1], h.position3D[2]] : null;
+    call('setCameraLookAt', pos, hit || fallback(), 0);
+  });
 }
 const flyDir = () => { const c = Math.cos(fly.pitch); return [Math.cos(fly.yaw) * c, Math.sin(fly.yaw) * c, Math.sin(fly.pitch)]; };
 function flyFrame(t) {
