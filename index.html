@@ -373,7 +373,7 @@
     <input type="number" id="set-height" min="1" max="2.3" step="0.01">
     <label for="set-wall" class="mt12">Assumed wall height (m)</label>
     <input type="number" id="set-wall" min="2" max="8" step="0.1">
-    <small>The archive's scans aren't in real-world units, so the ghost is scaled from the scanned floor-to-top height of each wall. IFSC boulder walls are about 4.5 m, so adjust if a scan looks off.</small>
+    <small>The archive's scans aren't in real-world units, so the ghost is scaled from the scanned floor-to-top height of each wall. IFSC boulder walls are often around 5.5 m, so adjust if a scan looks off.</small>
   </div>
 
   <div class="field local-only">
@@ -412,7 +412,7 @@ const ARCHIVE_USER = 'onlineobservation';
 const ARCHIVE_START = new Date('2017-02-01T00:00:00Z');
 
 /* ---------------- settings ---------------- */
-const DEFAULTS = { minutes: 2, showThoughts: window.innerWidth > 760, autostart: true, autoreveal: false, ghost: true, ghostHeight: 1.75, wallHeight: 4.5,
+const DEFAULTS = { minutes: 2, showThoughts: window.innerWidth > 760, autostart: true, autoreveal: false, ghost: true, ghostHeight: 1.75, wallHeight: 5.5,
   pool: 'wc', gender: 'any', skipYears: [], hideName: false, ytKey: '' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -432,6 +432,7 @@ if (S.from != null || S.to != null) { // old from/to range became per-year toggl
 }
 const yearOn = y => !S.skipYears.includes(y);
 const onYears = () => YEARS.filter(yearOn);
+if (!S.v3) { if (S.wallHeight === 4.5) S.wallHeight = 5.5; S.v3 = true; store.set('betacups-settings', S); } // default wall went from 4.5 to 5.5 m
 if (!S.v2) { if (S.minutes === 4) S.minutes = 2; S.v2 = true; store.set('betacups-settings', S); } // default went from 4 to 2 min
 const save = () => { store.set('betacups-settings', S); syncSettingsUI(); };
 
@@ -495,7 +496,7 @@ function initSettings() {
   }
   bind('set-autostart', 'autostart'); bind('set-ghost', 'ghost'); bind('set-hidename', 'hideName');
   bind('set-autoreveal', 'autoreveal'); bind('set-ytkey', 'ytKey', 'value', v => v.trim());
-  bind('set-wall', 'wallHeight', 'value', v => parseFloat(v) || 4.5);
+  bind('set-wall', 'wallHeight', 'value', v => parseFloat(v) || 5.5);
   syncSettingsUI();
   // Start screen: each summary chip opens its own setting right below the chips.
   $('summary').onclick = e => {
