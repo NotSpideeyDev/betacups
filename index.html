@@ -85,7 +85,7 @@
   #fly-layer.locked #fly-hint { opacity: 0; }
   #fly-cross { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1.5px solid rgba(236,238,241,.7); pointer-events: none; }
   .fly-pad { position: absolute; bottom: 96px; display: none; grid-template-columns: repeat(3, 52px); gap: 6px; touch-action: none; }
-  #fly-pad { left: 12px; } #look-pad { right: 12px; }
+  #fly-pad { left: 12px; }
   .fly-pad .lbl { grid-column: 1 / -1; text-align: center; font-size: 11px; color: var(--muted); }
   .fly-pad button { height: 52px; touch-action: none; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(17,18,20,.7); color: var(--chalk); font-size: 18px; font-weight: 500; user-select: none; -webkit-user-select: none; }
   @media (hover: hover) { .web-touch { display: none; } }
@@ -288,16 +288,11 @@
   </div></div>
   <div id="fly-layer">
     <div id="fly-cross"></div>
-    <div id="fly-hint"><span class="fly-keys">Click to look with the mouse · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · <kbd>F</kbd> exit</span><span class="web-touch">Drag or use the arrows to look · hold the pad to move</span></div>
+    <div id="fly-hint"><span class="fly-keys">Click to look with the mouse · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · <kbd>F</kbd> exit</span><span class="web-touch">Drag to look · hold the pad to move</span></div>
     <div id="fly-pad" class="fly-pad">
       <span class="lbl">Move</span>
       <button data-k="e" style="font-size:12px">Up</button><button data-k="w">▲</button><button data-k="q" style="font-size:12px">Down</button>
       <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
-    </div>
-    <div id="look-pad" class="fly-pad">
-      <span class="lbl">Look</span>
-      <span></span><button data-k="arrowup">↑</button><span></span>
-      <button data-k="arrowleft">←</button><button data-k="arrowdown">↓</button><button data-k="arrowright">→</button>
     </div>
   </div>
   <div id="place-hint"><div>Tap where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
