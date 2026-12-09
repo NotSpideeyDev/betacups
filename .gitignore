@@ -1,0 +1,11 @@
+# Private: API key and personal data
+config.json
+logbook.json
+betas.local.json
+
+# Build leftovers
+BetaCups.zip
+*.zip
+
+# Editor / Claude settings
+.claude/

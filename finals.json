@@ -1,0 +1,19 @@
+{
+  "_help": [
+    "Add one entry to 'videos' per finals video. When you reveal a boulder, BetaCups uses the first entry whose 'match' words ALL appear in the boulder's name (case doesn't matter).",
+    "Boulder names look like: 'IFSC Climbing Worldcup SLC 2023 Final M1', 'WC Series Innsbruck 2026 Final Women 3', 'Boulder Japan Cup 2025 Final M1'.",
+    "match: words to look for in the name, e.g. [\"Innsbruck\", \"2026\", \"Final\"]. If several entries match, the one with the most words wins.",
+    "gender: optional, \"men\" or \"women\". Leave it out if one video covers both.",
+    "video: the YouTube link.",
+    "boulders: optional start times per boulder, as \"12:30\", \"1:02:03\", \"12m30s\" or seconds. Keys are \"1\"-\"4\" when the entry has a gender, or \"M1\", \"W2\" etc. when the video covers both. Boulders without a time start at the link's own ?t= time (or the start).",
+    "Edits are picked up on the next reveal; no restart needed. The '_example' entry below is ignored."
+  ],
+  "_example": {
+    "title": "Innsbruck 2026 men's boulder final",
+    "match": ["Innsbruck", "2026", "Final"],
+    "gender": "men",
+    "video": "https://www.youtube.com/watch?v=VIDEO_ID",
+    "boulders": { "1": "14:20", "2": "31:05", "3": "47:40", "4": "1:03:15" }
+  },
+  "videos": []
+}

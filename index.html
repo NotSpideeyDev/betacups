@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BetaCups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* Graphite neutrals, one blue accent. Change the theme here. */
+  :root {
+    color-scheme: dark;
+    --bg: #111214; --panel: #18191c; --panel-2: #212226; --panel-3: #2a2c31;
+    --line: rgba(236,238,241,.08); --line-2: rgba(236,238,241,.14);
+    --chalk: #eceef1; --text-2: #b4b7bd; --muted: #8a8e96;
+    --accent: #6ea8ff; --accent-hover: #86b7ff; --accent-ink: #0b1220;
+    --good: #5fbf8a; --warn: #e5735f;
+    --ease: cubic-bezier(.2,.7,.2,1);
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--chalk); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  kbd { font: 500 11px var(--mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+  header { position: fixed; inset: 0 0 auto 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; z-index: 40; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  .logo { font-family: 'Archivo Black', sans-serif; font-size: 20px; color: var(--chalk); text-decoration: none; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .logo span { color: var(--accent); }
+  .icon-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; background: var(--panel); border: 1px solid var(--line); color: var(--text-2); border-radius: 8px; padding: 0 12px; font-weight: 500; font-size: 14px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .icon-btn:hover { background: var(--panel-2); color: var(--chalk); }
+  .icon-btn.sq { width: 36px; padding: 0; justify-content: center; }
+
+  /* ---------- Start screen ---------- */
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; padding: 16px; transition: opacity .3s var(--ease); z-index: 5; }
+  #start.hidden { opacity: 0; pointer-events: none; }
+  #start h1 { font-family: 'Archivo Black', sans-serif; font-weight: 400; font-size: clamp(40px, 9vw, 104px); line-height: .92; margin: 0; letter-spacing: -.01em; }
+  #start h1 span { color: var(--accent); }
+  #start p { color: var(--text-2); max-width: 520px; margin: 0; line-height: 1.5; }
+  .big-btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; padding: 16px 48px; font-weight: 600; font-size: 20px; transition: background-color .15s var(--ease), transform .1s var(--ease); }
+  .big-btn:hover { background: var(--accent-hover); }
+  .big-btn:active { transform: scale(.98); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+  .chip b { color: var(--chalk); font-weight: 500; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  /* ---------- Reel (loading) ---------- */
+  #reel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
+  #reel.show { opacity: 1; }
+  .reel-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px 32px; min-width: min(560px, 90vw); text-align: center; }
+  .reel-window { height: 52px; overflow: hidden; position: relative; }
+  .reel-strip { font-size: clamp(16px, 3vw, 26px); font-weight: 500; line-height: 52px; white-space: nowrap; }
+  .reel-sub { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 20px; }
+
+  /* ---------- Stage ---------- */
+  #stage { position: absolute; inset: 0; opacity: 0; transition: opacity .4s var(--ease); }
+  #stage.show { opacity: 1; }
+  /* The iframe is taller than the stage so Sketchfab's title bar (which names the comp) and footer icons are cropped out. */
+  #stage { overflow: hidden; }
+  #viewer { position: absolute; left: 0; top: -64px; width: 100%; height: calc(100% + 128px); border: 0; background: var(--bg); }
+  #ghost-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #ghost { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; display: none; }
+  #ghost svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+  #ghost .tag { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); background: rgba(17,18,20,.86); color: var(--chalk); font: 500 11px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  #place-hint { position: absolute; inset: 0; cursor: crosshair; display: none; z-index: 4; }
+  #place-hint.on { display: block; }
+  #place-hint div { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); background: rgba(17,18,20,.9); border: 1px solid var(--line); color: var(--chalk); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+
+  #title-card { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; text-align: center; pointer-events: none; }
+  #title-card .name { display: inline-block; max-width: calc(100vw - 280px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; font-weight: 500; font-size: clamp(13px, 1.6vw, 16px); background: rgba(17,18,20,.82); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); }
+
+  /* The comp clock: mono digits in chalk, warm only in the last 10 seconds. */
+  #timer { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 30; font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; font-size: clamp(40px, 8vh, 72px); line-height: 1; letter-spacing: -.02em; color: var(--chalk); text-shadow: 0 2px 12px rgba(0,0,0,.7); pointer-events: none; transition: color .3s var(--ease); }
+  #timer.low, #timer.done { color: var(--warn); }
+  #timer.loading { font-size: clamp(16px, 3vh, 24px); letter-spacing: 0; color: var(--muted); }
+  /* While the scan loads, only "Next" is available; the timer, ghost and reveal wait for the model. */
+  #stage.loading #controls .ctl:not(#btn-next) { display: none !important; }
+
+  #controls { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: rgba(17,18,20,.86); border: 1px solid var(--line); padding: 4px; border-radius: 14px; backdrop-filter: blur(6px); max-width: calc(100vw - 32px); }
+  .ctl { height: 36px; background: var(--panel-2); color: var(--chalk); border: 1px solid transparent; border-radius: 10px; padding: 0 12px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+  .ctl:hover { background: var(--panel-3); }
+  .ctl:active { transform: scale(.98); }
+  .ctl .i { color: var(--text-2); }
+  .ctl.on { background: var(--panel-3); border-color: var(--line-2); }
+  .ctl.on .i { color: var(--accent); }
+  .ctl.primary { background: var(--accent); color: var(--accent-ink); }
+  .ctl.primary:hover { background: var(--accent-hover); }
+  .ctl.primary .i { color: inherit; }
+  .ctl:disabled { opacity: .45; cursor: default; }
+  .ctl kbd { color: inherit; opacity: .65; border-color: currentColor; }
+  #status { position: absolute; left: 16px; bottom: 24px; z-index: 30; color: var(--muted); font-size: 12px; max-width: 30vw; }
+
+  /* ---------- Answer panel ---------- */
+  #answer { position: absolute; inset: 0; z-index: 35; background: rgba(13,14,16,.94); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 72px 16px 16px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+  #answer.show { opacity: 1; pointer-events: auto; transform: none; }
+  .ans-wrap { width: min(1100px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
+  .ans-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .ans-head h2 { margin: 0; font-weight: 500; font-size: clamp(20px, 2.6vw, 28px); letter-spacing: -.01em; }
+  .ans-head .meta { color: var(--muted); font-size: 14px; margin-top: 4px; white-space: pre-line; }
+  .video { aspect-ratio: 16/9; width: 100%; background: #000; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .video iframe { width: 100%; height: 100%; border: 0; }
+  .novideo { text-align: center; padding: 24px; color: var(--muted); display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  .novideo a.yt { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); text-decoration: none; padding: 12px 20px; border-radius: 10px; font-weight: 500; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row input { flex: 1; min-width: 220px; height: 36px; background: var(--panel); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 10px; padding: 0 12px; font: inherit; }
+  .results { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .results button { flex: 0 0 200px; text-align: left; background: var(--panel); border: 1px solid var(--line); color: var(--text-2); border-radius: 12px; padding: 8px; font-size: 12px; transition: border-color .15s var(--ease); }
+  .results button:hover { border-color: var(--line-2); }
+  .results button.cur { border-color: var(--accent); color: var(--chalk); }
+  .results img { width: 100%; border-radius: 4px; display: block; margin-bottom: 4px; }
+  a { color: var(--accent); }
+  .msg { font-size: 13px; color: var(--muted); }
+  .src-link { display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Logbook ---------- */
+  #log-search { width: 100%; height: 36px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 12px; font: inherit; margin-bottom: 12px; }
+  #log-summary { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .log-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 8px; }
+  .log-item .t { font-weight: 500; font-size: 14px; }
+  .log-item .d { color: var(--muted); font: 500 12px var(--mono); margin: 4px 0 8px; }
+  .log-item .n { font-size: 13px; line-height: 1.5; white-space: pre-wrap; margin: 8px 0 0; color: var(--text-2); }
+  .log-item .n b { color: var(--muted); font-weight: 500; display: block; font-size: 12px; margin-bottom: 2px; }
+  .log-item .ctl { margin-top: 12px; height: 32px; font-size: 13px; background: var(--panel-3); }
+  .log-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 32px 12px; }
+
+  /* ---------- Thoughts + review ---------- */
+  #thoughts { position: absolute; right: 16px; top: 64px; bottom: 96px; width: min(300px, calc(100vw - 32px)); z-index: 31; background: rgba(17,18,20,.88); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; backdrop-filter: blur(6px); }
+  #thoughts.hidden, #stage.loading #thoughts { display: none; }
+  #thoughts .note-head { display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 14px; padding-left: 4px; }
+  #thoughts .note-head span, .notes .lbl { display: inline-flex; align-items: center; gap: 8px; }
+  #thoughts .note-head .i, .notes .lbl .i { color: var(--muted); }
+  #thoughts .x { display: inline-flex; background: none; border: 0; border-radius: 6px; padding: 4px; color: var(--muted); transition: color .15s var(--ease); }
+  #thoughts .x:hover { color: var(--chalk); }
+  #thoughts textarea, .notes textarea { flex: 1; resize: none; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 12px; font: 14px/1.5 Inter, sans-serif; transition: border-color .15s var(--ease); }
+  #thoughts textarea:focus, .notes textarea:focus { outline: none; border-color: var(--accent); }
+  #thoughts small { color: var(--muted); font-size: 12px; padding-left: 4px; }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .notes label { display: flex; flex-direction: column; gap: 8px; font-weight: 500; font-size: 14px; }
+  .notes textarea { min-height: 120px; resize: vertical; font-weight: 400; }
+  @media (max-width: 700px) { .notes { grid-template-columns: 1fr; } }
+
+  /* ---------- Drawers ---------- */
+  #settings, #logbook { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); background: var(--panel); border-left: 1px solid var(--line); z-index: 50; transform: translateX(100%); transition: transform .3s var(--ease); padding: 20px 24px; overflow-y: auto; }
+  #settings.open, #logbook.open { transform: none; box-shadow: -16px 0 48px rgba(0,0,0,.4); }
+  #logbook { width: min(460px, 100vw); }
+  #settings h3, #logbook h3 { margin: 0 0 20px; font-weight: 500; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .field { margin-bottom: 20px; }
+  .field > label, .field > .lbl { display: block; font-weight: 500; font-size: 14px; margin-bottom: 8px; }
+  .field small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.5; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { height: 32px; background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font-size: 13px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .seg button:hover { color: var(--chalk); }
+  .seg button.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+  .field input[type=number], .field input[type=text], .field input[type=password] { width: 100%; height: 36px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 12px; font: inherit; }
+  .field > label.toggle, .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; margin-bottom: 16px; cursor: pointer; }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .two { display: flex; gap: 8px; align-items: center; }
+  .web .local-only, html:not(.web) .web-only { display: none !important; }
+  .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mb8 { margin-bottom: 8px; }
+
+  footer { position: fixed; bottom: 8px; right: 16px; font-size: 12px; color: var(--muted); z-index: 3; }
+  footer a { color: var(--muted); }
+  #stage.show ~ footer { display: none; }
+
+  @media (max-width: 640px) {
+    #status { display: none; }
+    .ctl { padding: 0 8px; font-size: 13px; }
+    .ctl kbd { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- Line icons (lucide, 24px grid, drawn at 16px with a 1.5 stroke) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+</svg>
+<header>
+  <a class="logo" href="#" id="home">Beta<span>Cups</span></a>
+  <div class="row">
+    <button class="icon-btn" id="open-logbook"><svg class="i"><use href="#i-book"/></svg>Logbook</button>
+    <button class="icon-btn" id="open-settings"><svg class="i"><use href="#i-settings"/></svg>Settings</button>
+  </div>
+</header>
+
+<section id="start">
+  <h1>Find the<br><span>beta</span></h1>
+  <p>A random boulder from the OnlineObservation 3D archive. Read it against the clock, plan your sequence, then see how it was climbed.</p>
+  <button class="big-btn" id="spin">Spin a boulder</button>
+  <div class="chips" id="summary"></div>
+  <div class="hint"><kbd>Space</kbd> spin / start / reveal · <kbd>G</kbd> ghost · <kbd>N</kbd> next</div>
+</section>
+
+<div id="reel"><div class="reel-box">
+  <div class="reel-window"><div class="reel-strip" id="reel-strip">…</div></div>
+  <div class="reel-sub" id="reel-sub">Searching the archive…</div>
+</div></div>
+
+<section id="stage">
+  <iframe id="viewer" title="Boulder 3D model" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
+  <div id="ghost-layer"><div id="ghost">
+    <span class="tag" id="ghost-tag">1.75 m</span>
+    <svg viewBox="0 0 44 175" preserveAspectRatio="none" aria-hidden="true">
+      <g opacity=".55" stroke="#eceef1" fill="#eceef1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="22" cy="11.5" r="10.5" stroke="none"/>
+        <path d="M22 28 V92" stroke-width="16" fill="none"/>
+        <path d="M12 31 H32" stroke-width="10" fill="none"/>
+        <path d="M11 33 L7 62 L5 90" stroke-width="7" fill="none"/>
+        <path d="M33 33 L37 62 L39 90" stroke-width="7" fill="none"/>
+        <path d="M17.5 92 L16 134 L15 170" stroke-width="10" fill="none"/>
+        <path d="M26.5 92 L28 134 L29 170" stroke-width="10" fill="none"/>
+      </g>
+    </svg>
+  </div></div>
+  <div id="place-hint"><div>Click where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
+  <div id="title-card"><span class="name" id="title-name"></span></div>
+  <div id="timer"></div>
+  <div id="status"></div>
+  <aside id="thoughts">
+    <div class="note-head"><span><svg class="i"><use href="#i-pen"/></svg>Your beta</span><button class="x" id="thoughts-close" title="Hide (T)" aria-label="Hide"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <textarea id="thoughts-text" placeholder="How would you climb it? Start position, sequence, crux, where to rest, what could go wrong…"></textarea>
+    <small>Saved to your logbook as you type.</small>
+  </aside>
+  <div id="controls">
+    <button class="ctl" id="btn-timer"><svg class="i"><use href="#i-play"/></svg>Start <kbd>Space</kbd></button>
+    <button class="ctl" id="btn-ghost"><svg class="i"><use href="#i-user"/></svg>Ghost <kbd>G</kbd></button>
+    <button class="ctl" id="btn-place"><svg class="i"><use href="#i-pin"/></svg>Move ghost</button>
+    <button class="ctl" id="btn-thoughts"><svg class="i"><use href="#i-pen"/></svg>Thoughts <kbd>T</kbd></button>
+    <button class="ctl primary" id="btn-reveal"><svg class="i"><use href="#i-eye"/></svg>Reveal beta <kbd>B</kbd></button>
+    <button class="ctl" id="btn-next"><svg class="i"><use href="#i-next"/></svg>Next <kbd>N</kbd></button>
+  </div>
+</section>
+
+<section id="answer"><div class="ans-wrap">
+  <div class="ans-head">
+    <div><h2 id="ans-title"></h2><div class="meta" id="ans-meta"></div></div>
+    <div class="row">
+      <button class="ctl" id="ans-back"><svg class="i"><use href="#i-back"/></svg>Back to model</button>
+      <button class="ctl primary" id="ans-next">Next boulder <kbd>N</kbd></button>
+    </div>
+  </div>
+  <div class="video" id="ans-video"></div>
+  <div class="results" id="ans-results"></div>
+  <div class="row">
+    <button class="ctl primary" id="ans-stamp" title="Save the video's current position as this boulder's beta"><svg class="i"><use href="#i-timer"/></svg>Set timestamp</button>
+    <button class="ctl" id="ans-unstamp">Remove saved time</button>
+    <span id="ans-msg" class="msg"></span>
+  </div>
+  <div class="row" id="ans-linkrow">
+    <input id="ans-link" placeholder="Different video? Paste a YouTube link here (with or without a timestamp)">
+    <button class="ctl" id="ans-save">Use link</button>
+  </div>
+  <div class="notes">
+    <label><span class="lbl"><svg class="i"><use href="#i-pen"/></svg>Your beta, before the reveal</span><textarea id="ans-thoughts" placeholder="What you planned while observing"></textarea></label>
+    <label><span class="lbl"><svg class="i"><use href="#i-bulb"/></svg>What I learned</span><textarea id="ans-review" placeholder="What did they do differently? Key moves, body positions, tricks you missed"></textarea></label>
+  </div>
+  <div class="row msg">
+    <a id="ans-sketchfab" class="src-link" target="_blank" rel="noreferrer">Open 3D model on Sketchfab<svg class="i"><use href="#i-external"/></svg></a>
+  </div>
+</div></section>
+
+<aside id="logbook" class="drawer">
+  <h3>Logbook <button class="icon-btn sq" id="close-logbook" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h3>
+  <input type="text" id="log-search" placeholder="Search" autocomplete="off">
+  <div id="log-summary"></div>
+  <div id="log-list"></div>
+</aside>
+
+<aside id="settings">
+  <h3>Settings <button class="icon-btn sq" id="close-settings" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h3>
+
+  <div class="field">
+    <span class="lbl">Observation time</span>
+    <div class="seg" id="set-minutes"></div>
+    <div class="two mt8"><input type="number" id="set-minutes-custom" min="0.25" max="60" step="0.25" placeholder="Custom minutes"></div>
+    <small>IFSC finals give 2 min group observation; qualifiers ~4–5 min per problem.</small>
+  </div>
+  <label class="toggle">Start timer automatically <input type="checkbox" id="set-autostart"></label>
+  <label class="toggle">Reveal automatically when time's up <input type="checkbox" id="set-autoreveal"></label>
+
+  <div class="field">
+    <label class="toggle mb8">Show 1.75 m ghost person <input type="checkbox" id="set-ghost"></label>
+    <label for="set-height">Ghost height (m)</label>
+    <input type="number" id="set-height" min="1" max="2.3" step="0.01">
+    <label for="set-wall" class="mt12">Assumed wall height (m)</label>
+    <input type="number" id="set-wall" min="2" max="8" step="0.1">
+    <small>The archive's scans aren't in real-world units, so the ghost is scaled from the scanned floor-to-top height of each wall. IFSC boulder walls are about 4.5 m; adjust if a scan looks off.</small>
+  </div>
+
+  <div class="field local-only">
+    <span class="lbl">Boulders</span>
+    <div class="seg" id="set-pool"></div>
+    <small>World Cup = single boulders from IFSC World Cups &amp; World Championships (place, year, gender, number known), listed in worldcup.json. Everything = every boulder scan in the archive, gyms and other comps too.</small>
+  </div>
+  <div class="field">
+    <span class="lbl">Category</span>
+    <div class="seg" id="set-gender"></div>
+  </div>
+  <div class="field">
+    <span class="lbl">Years</span>
+    <div class="two"><input type="number" id="set-from" min="2017"> <span>to</span> <input type="number" id="set-to" min="2017"></div>
+  </div>
+  <label class="toggle">Hide competition name until reveal <input type="checkbox" id="set-hidename"></label>
+
+  <div class="field">
+    <label for="set-ytkey">YouTube API key (optional)</label>
+    <input type="password" id="set-ytkey" placeholder="AIza…" autocomplete="off">
+    <button class="ctl mt8 local-only" id="set-findreplays"><svg class="i"><use href="#i-search"/></svg>Find replays for new World Cup boulders</button>
+    <small id="findreplays-msg" class="local-only"></small>
+    <small class="web-only">Only needed for the few boulders without a stored replay; without a key those open a YouTube search instead. The key and everything you save (timestamps, logbook, notes) stay in this browser.</small>
+    <small class="local-only">Normally read from config.json in the BetaCups folder. A key typed here overrides it (stored only in this browser). The reveal checks betas.json, then finals.json, then searches YouTube.</small>
+  </div>
+</aside>
+
+<footer>3D scans from <a href="https://onlineobservation.com/" target="_blank" rel="noreferrer">OnlineObservation</a> via Sketchfab</footer>
+
+<script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const ARCHIVE_USER = 'onlineobservation';
+const ARCHIVE_START = new Date('2017-02-01T00:00:00Z');
+
+/* ---------------- settings ---------------- */
+const DEFAULTS = { minutes: 2, showThoughts: window.innerWidth > 760, autostart: true, autoreveal: false, ghost: true, ghostHeight: 1.75, wallHeight: 4.5,
+  pool: 'wc', gender: 'any', from: 2017, to: new Date().getFullYear(), hideName: false, ytKey: '' };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+// Web mode (GitHub Pages, or ?web locally): no serve.ps1 to write files, so saved timestamps and the logbook
+// live in this browser's storage, and only World Cup boulders are offered.
+const WEB = new URLSearchParams(location.search).has('web') || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+if (WEB) document.documentElement.classList.add('web');
+const S = Object.assign({}, DEFAULTS, store.get('betacups-settings', {}));
+if (S.pool === 'comp') S.pool = 'wc'; // the old "Competition" category became "World Cup"
+if (WEB) S.pool = 'wc';
+if (!S.v2) { if (S.minutes === 4) S.minutes = 2; S.v2 = true; store.set('betacups-settings', S); } // default went from 4 to 2 min
+const save = () => { store.set('betacups-settings', S); renderSummary(); };
+
+function seg(el, options, key, after) {
+  el.innerHTML = '';
+  for (const [val, label] of options) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = S[key] === val ? 'sel' : '';
+    b.onclick = () => { S[key] = val; save(); seg(el, options, key, after); after && after(); };
+    el.appendChild(b);
+  }
+}
+function initSettings() {
+  seg($('set-minutes'), [[0, 'Off'], [1, '1 min'], [2, '2 min'], [4, '4 min'], [5, '5 min']], 'minutes', () => { $('set-minutes-custom').value = ''; });
+  $('set-minutes-custom').value = [0, 1, 2, 4, 5].includes(S.minutes) ? '' : S.minutes;
+  $('set-minutes-custom').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.minutes = v; save(); seg($('set-minutes'), [[0, 'Off'], [1, '1 min'], [2, '2 min'], [4, '4 min'], [5, '5 min']], 'minutes'); } };
+  seg($('set-pool'), [['wc', 'World Cup'], ['all', 'Everything']], 'pool');
+  seg($('set-gender'), [['any', 'Any'], ['men', 'Men'], ['women', 'Women']], 'gender');
+  const bind = (id, key, prop = 'checked', parse = v => v) => {
+    const el = $(id); el[prop] = S[key];
+    el.addEventListener(prop === 'checked' ? 'change' : 'input', () => { S[key] = parse(el[prop]); save(); onSettingChanged(key); });
+  };
+  bind('set-autostart', 'autostart'); bind('set-autoreveal', 'autoreveal'); bind('set-ghost', 'ghost');
+  bind('set-hidename', 'hideName'); bind('set-ytkey', 'ytKey', 'value', v => v.trim());
+  bind('set-height', 'ghostHeight', 'value', v => parseFloat(v) || 1.75);
+  bind('set-wall', 'wallHeight', 'value', v => parseFloat(v) || 4.5);
+  bind('set-from', 'from', 'value', v => parseInt(v) || 2017);
+  bind('set-to', 'to', 'value', v => parseInt(v) || new Date().getFullYear());
+}
+function renderSummary() {
+  const m = S.minutes ? `${S.minutes} min` : 'off';
+  $('summary').innerHTML = [
+    `Timer <b>${m}</b>`, `Ghost <b>${S.ghost ? S.ghostHeight.toFixed(2) + ' m' : 'off'}</b>`,
+    S.pool === 'wc' ? '<b>World Cup</b> boulders' : '<b>Everything</b>',
+    S.gender !== 'any' ? `<b>${S.gender === 'men' ? 'Men' : 'Women'}</b>` : '', `<b>${S.from}–${S.to}</b>`,
+  ].filter(Boolean).map(t => `<span class="chip">${t}</span>`).join('');
+}
+function onSettingChanged(key) {
+  if (key === 'ghost') { setGhost(S.ghost); }
+  if (key === 'ghostHeight') $('ghost-tag').textContent = S.ghostHeight.toFixed(2) + ' m';
+  if (key === 'hideName' && cur) $('title-name').textContent = displayName(cur);
+}
+$('open-settings').onclick = () => { $('logbook').classList.remove('open'); $('settings').classList.toggle('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+
+/* ---------------- archive ---------------- */
+const NOT_BOULDER = /\b(lead|route|speed)\b/i;
+const IS_COMP = /\b(final|finals|semi|semis|semifinal|semi-final|qual|quals|qualification|world ?cup|wc|ifsc|championships?|japan cup|olympic|games|series|ngf|the 1)\b/i;
+const MEN = /(\bM\d\b|\bmen\b|\bmale\b|\bmen's\b)/i;
+const WOMEN = /(\bW\d\b|\bwomen\b|\bfemale\b|\bwomen's\b)/i;
+const recent = store.get('betacups-recent', []);
+
+/* ---------- World Cup boulders: one scan = one identifiable boulder (place, year, gender, number) ---------- */
+// Scan names vary a lot: "IFSC Climbing Worldcup SLC 2023 Final M1", "IFSC WC Prague 2024 Final Men 2",
+// "IFSC World Cup Innsbruck 2025 Final M1 B", "IFSC WC SLC_1 2022 Final A M3", "World Climbing Series Bern 2026 Final W4".
+// Multi-problem scans ("Final problems", "Final Men"), lead/speed walls and other circuits are left out.
+function parseWorldCup(name) {
+  const n = String(name || '').replace(/\s+/g, ' ').trim();
+  const worlds = /\bWCH\b|world champ/i.test(n);
+  if (!worlds && !/world ?cup|\bWC\b|world climbing series/i.test(n)) return null;
+  if (/\b(lead|speed|route|wall)\b|\(L\)|asian|european|qualifier|\bNGF\b|\bEC\b/i.test(n)) return null;
+  const y = n.match(/\b(20[12]\d)\b/);
+  if (!y) return null;
+  let gm, gender, number;
+  if ((gm = n.match(/\b([MW]) ?([1-8])\b/))) { gender = gm[1] === 'M' ? 'Men' : 'Women'; number = +gm[2]; }
+  else if ((gm = n.match(/\b(Men|Women)\s+([1-8])\b/i))) { gender = /^w/i.test(gm[1]) ? 'Women' : 'Men'; number = +gm[2]; }
+  else return null;
+  const round = /semi/i.test(n) ? 'Semi-final' : /\bqual/i.test(n) ? 'Qualification' : 'Final';
+  const wall = (n.match(/\b[MW] ?[1-8] ([A-H])\b/) || n.match(/\bFinal ([A-H]) [MW]\d\b/) || [])[1] || null;
+  const format = /combined/i.test(n) ? 'Combined' : /B&L/i.test(n) ? 'Boulder & Lead' : null;
+  const edition = /\b2nd\b|_2\b/i.test(n) ? 2 : /_1\b|\b1st\b/i.test(n) ? 1 : null;
+  let place = n.replace(/_\d\b/g, '')
+    .replace(/\bThe\b|\bIFSC\b|\bClimbing\b|World ?cup|World Climbing Series|\bWCH?\b|\bSeries\b|\(B\)|B&L|\bBoulder(ing)?\b|\b20[12]\d\b|\b(1st|2nd)\b|\bFinals?\b|\bSemi-?finals?\b|\bQual\w*|\b[MW] ?[1-8]\b|\b(Men|Women)\s+[1-8]\b|\b[A-H]\b|\bCombined\b|[-–()]/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  if (/^slc$/i.test(place)) place = 'Salt Lake City';
+  if (!place && worlds && y[1] === '2019') place = 'Hachioji'; // "IFSC WCH - 2019 …" doesn't name the venue
+  if (!place) return null;
+  if (place === place.toUpperCase()) place = place.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  const out = { event: worlds ? 'World Championships' : 'World Cup', year: +y[1], place, round, gender, number };
+  if (edition) out.edition = edition;
+  if (wall) out.wall = wall;
+  if (format) out.format = format;
+  return out;
+}
+const wcLabel = w => `${w.event === 'World Championships' ? 'Worlds ' : ''}${w.place}${w.edition ? ' #' + w.edition : ''} ${w.year} · ` +
+  `${w.gender === 'Men' ? "Men's" : "Women's"} ${w.round}${w.format ? ' (' + w.format + ')' : ''} · ${w.gender[0]}${w.number}`;
+
+// worldcup.json: the local World Cup list. Built from the archive, kept up to date with new scans; manual edits are kept.
+let worldcup = null, wcMap = new Map();
+const wcIndex = () => { wcMap = new Map((worldcup || []).map(b => [b.uid, b])); };
+async function loadWorldcup() {
+  try { const r = await fetch('worldcup.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); worldcup = Array.isArray(j.boulders) ? j.boulders : null; } }
+  catch { worldcup = null; }
+  wcIndex();
+}
+function wcInfo(m) {
+  if (worldcup) { const b = wcMap.get(m.uid); return b && !b.exclude ? b : null; }
+  return parseWorldCup(m.name);
+}
+function wcFileText(list) {
+  const help = [
+    'World Cup boulders used by the "World Cup" category. Built automatically from the OnlineObservation archive; new scans are added when the page finds them.',
+    'Each entry is one boulder: event, year, place, round, gender, number (wall = the wall letter some scans add; edition = 1st/2nd event at the same venue that year).',
+    'To drop a boulder, set "exclude": true on it (deleting the line would make it come back). You can fix any field by hand; edits are kept.',
+    '"video" is the YouTube id of the full-round replay and "t" the second this boulder starts, or "t0" the second the round’s climbing starts when the boulder itself has no time ("video": "" means none was found). Found once per round with Settings > Find replays; a time saved with Set timestamp (betas.json) wins.',
+  ];
+  return '{\n  "_help": ' + JSON.stringify(help, null, 4).replace(/\n/g, '\n  ') + ',\n  "boulders": [\n' +
+    list.map(b => '    ' + JSON.stringify(b)).join(',\n') + '\n  ]\n}\n';
+}
+async function syncWorldcup() {
+  if (!archive) return;
+  const known = new Set((worldcup || []).map(b => b.uid)), added = [];
+  for (const m of archive) {
+    if (known.has(m.uid)) continue;
+    const p = parseWorldCup(m.name);
+    if (p) added.push({ uid: m.uid, ...p, name: m.name });
+  }
+  if (!added.length) return;
+  worldcup = (worldcup || []).concat(added).sort((a, b) => b.year - a.year || a.place.localeCompare(b.place) ||
+    (a.edition || 0) - (b.edition || 0) || a.event.localeCompare(b.event) || a.round.localeCompare(b.round) ||
+    a.gender.localeCompare(b.gender) || a.number - b.number);
+  wcIndex();
+  if (!WEB) try { await fetch('api/worldcup', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: wcFileText(worldcup) }); } catch {}
+}
+
+function wanted(m) {
+  if (!m.isPublished && m.isPublished !== undefined) return false;
+  if (recent.includes(m.uid)) return false;
+  const n = m.name || '';
+  let g, y;
+  if (S.pool === 'wc') {
+    const w = wcInfo(m);
+    if (!w) return false;
+    g = w.gender; y = w.year;
+  } else {
+    if (NOT_BOULDER.test(n)) return false;
+    g = WOMEN.test(n) ? 'Women' : MEN.test(n) ? 'Men' : null; y = yearOf(m);
+  }
+  if (S.gender === 'men' && g !== 'Men') return false;
+  if (S.gender === 'women' && g !== 'Women') return false;
+  return y >= Math.min(S.from, S.to) && y <= Math.max(S.from, S.to);
+}
+function yearOf(m) { const y = (m.name || '').match(/\b(20[12]\d)\b/); return y ? +y[1] : new Date(m.publishedAt).getFullYear(); }
+
+function cursorFor(date) {
+  // Sketchfab cursors are base64("p=<publishedAt>") with URL-encoded colons; craft one to jump to a random point in time.
+  const iso = date.toISOString().slice(0, 19).replace(/:/g, '%3A');
+  return btoa('p=' + iso);
+}
+async function fetchBefore(date) {
+  const url = `https://api.sketchfab.com/v3/models?user=${ARCHIVE_USER}&count=24&sort_by=-publishedAt&cursor=${encodeURIComponent(cursorFor(date))}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Sketchfab API ' + r.status);
+  return (await r.json()).results || [];
+}
+/* Local index of the archive (archive.json from build-archive.ps1 + archive-new.json for scans found since). */
+let archive = null;
+async function loadArchive() {
+  try {
+    const [a, b] = await Promise.all(['archive.json', 'archive-new.json'].map(f =>
+      fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)));
+    const list = [].concat(Array.isArray(b) ? b : [], (a && a.models) || []);
+    const seen = new Set();
+    archive = list.filter(m => m && m.uid && !seen.has(m.uid) && seen.add(m.uid));
+    if (!archive.length) archive = null;
+  } catch { archive = null; }
+  if (archive) setTimeout(updateArchive, 4000);
+  else startPrefetch(); // no local index: fall back to live search, looked up ahead of time
+}
+// Quietly check Sketchfab for scans uploaded since the index was built.
+async function updateArchive() {
+  const known = new Set(archive.map(m => m.uid)), found = [];
+  let url = `https://api.sketchfab.com/v3/models?user=${ARCHIVE_USER}&count=24&sort_by=-publishedAt`;
+  try {
+    for (let page = 0; page < 6 && url; page++) {
+      const j = await (await fetch(url)).json();
+      const fresh = (j.results || []).filter(m => !known.has(m.uid));
+      found.push(...fresh.map(m => ({ uid: m.uid, name: m.name, publishedAt: m.publishedAt,
+        description: (m.description || '').split('\n').filter(l => l.trim()).slice(0, 3).join('\n') })));
+      if (fresh.length < (j.results || []).length) break; // reached scans we already have
+      url = j.next;
+    }
+  } catch { /* offline or API trouble: try again next visit */ }
+  if (!found.length) return;
+  archive.unshift(...found);
+  if (!WEB) fetch('api/archive-add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ models: found }) }).catch(() => {});
+  syncWorldcup(); // new World Cup scans join worldcup.json
+}
+
+async function randomBoulder(onPeek) {
+  if (archive) {
+    let cands = archive;
+    if (S.pool === 'wc' && worldcup) { // boulders added to worldcup.json by hand may not be in the archive index
+      const inArchive = new Set(archive.map(m => m.uid));
+      cands = archive.concat(worldcup.filter(b => !inArchive.has(b.uid)).map(b => ({ uid: b.uid, name: b.name || wcLabel(b), publishedAt: '' })));
+    }
+    const pool = cands.filter(wanted);
+    if (onPeek) {
+      const src = S.pool === 'wc' && worldcup && worldcup.length ? worldcup.map(wcLabel) : archive.map(m => m.name);
+      for (let i = 0; i < 40; i++) onPeek(src[Math.floor(Math.random() * src.length)]);
+    }
+    if (!pool.length) throw new Error('No boulders matched your filters. Try widening the years or category.');
+    await sleep(650); // a short spin of the reel
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const now = new Date();
+  const lo = Math.max(ARCHIVE_START.getTime(), Date.UTC(Math.min(S.from, S.to), 0, 1));
+  const hi = Math.min(now.getTime(), Date.UTC(Math.max(S.from, S.to) + 1, 0, 1)) + 86400e3 * 120; // scans can be uploaded a bit later
+  const randomDate = () => new Date(lo + Math.random() * (Math.min(hi, now.getTime() + 86400e3) - lo));
+  // Each archive request is slow (~3 s), so ask for 3 random points in time at once.
+  for (let round = 0; round < 4; round++) {
+    const pages = await Promise.all([0, 1, 2].map(() => fetchBefore(randomDate()).catch(() => [])));
+    const all = pages.flat();
+    all.forEach(m => onPeek && onPeek(m.name));
+    const pool = all.filter(wanted).filter((m, i, arr) => arr.findIndex(x => x.uid === m.uid) === i);
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  throw new Error('No boulders matched your filters. Try widening the years or category.');
+}
+
+// The next boulder is looked up in the background, so Next doesn't have to wait for the archive.
+let prefetch = null;
+const filterSig = () => JSON.stringify([S.pool, S.gender, S.from, S.to]);
+function startPrefetch() { prefetch = { sig: filterSig(), p: randomBoulder().catch(() => null) }; }
+async function takePrefetched() {
+  const pf = prefetch; prefetch = null;
+  if (!pf || pf.sig !== filterSig()) return null;
+  const m = await pf.p;
+  return m && !recent.includes(m.uid) ? m : null;
+}
+
+/* ---------------- state ---------------- */
+let cur = null, api = null, client = null, loadToken = 0;
+let phase = 'idle'; // idle | loading | observe | answer
+const niceName = m => m.wc ? wcLabel(m.wc) : m.name;
+const displayName = m => S.hideName && phase !== 'answer' ? 'Mystery boulder' : niceName(m);
+const status = t => { $('status').textContent = t || ''; };
+
+function unloadModel() {
+  loadToken++; api = null; client = null;
+  ghost.base = null; ghost.span = null; hideGhost();
+  stopTimer();
+  $('viewer').src = 'about:blank'; // drop the old boulder right away
+  $('stage').classList.remove('show');
+  $('title-name').textContent = '';
+}
+
+async function spin(given) {
+  if (phase === 'loading' && !cur && !given) return;
+  phase = 'loading';
+  unloadModel();
+  resetTimer(); $('timer').textContent = ''; closeAnswer(); $('settings').classList.remove('open'); $('logbook').classList.remove('open');
+  $('start').classList.add('hidden'); $('reel').classList.add('show');
+  $('reel-sub').textContent = 'Searching the archive…';
+  $('reel-strip').textContent = '…';
+  const peek = [];
+  const reelIv = setInterval(() => { if (peek.length) $('reel-strip').textContent = S.hideName ? '? ? ?' : peek[Math.floor(Math.random() * peek.length)]; }, 90);
+  const token = loadToken;
+  try {
+    const picked = given || (await takePrefetched()) || await randomBoulder(n => peek.push(n));
+    const m = { ...picked, wc: wcInfo(picked) }; // World Cup details (place/year/gender/number) when known
+    clearInterval(reelIv);
+    if (token !== loadToken) return; // a newer spin took over
+    cur = m;
+    recent.unshift(m.uid); recent.length = Math.min(recent.length, 60); store.set('betacups-recent', recent);
+    $('reel-strip').textContent = displayName(m);
+    $('reel-sub').textContent = 'Loading 3D scan…';
+    loadModel(m);
+    // Let the viewer's own loading bar show through once the name has been seen.
+    const t2 = loadToken;
+    setTimeout(() => { if (t2 === loadToken) { $('reel').classList.remove('show'); $('stage').classList.add('show'); } }, 900);
+  } catch (e) {
+    clearInterval(reelIv);
+    if (token !== loadToken) return;
+    $('reel-strip').textContent = 'Spin failed';
+    $('reel-sub').textContent = e.message;
+    phase = 'idle';
+    setTimeout(() => { $('reel').classList.remove('show'); $('start').classList.remove('hidden'); }, 2500);
+  }
+}
+
+function onModelLoaded(a, token) {
+  api = a;
+  log2('loaded');
+  $('reel').classList.remove('show');
+  $('stage').classList.add('show');
+  $('stage').classList.remove('loading');
+  phase = 'observe';
+  resetTimer();
+  if (S.autostart && S.minutes) startTimer();
+  status('Drag to rotate · scroll to zoom · right-drag to pan');
+  if (cur) logVisit(cur);
+  setTimeout(() => token === loadToken && calibrateGhost(), 300);
+  if (!archive) startPrefetch();
+}
+const loadLog = [];
+const log2 = ev => loadLog.push([Math.round(performance.now() - (loadLog.t0 || 0)), ev]);
+function setLoadingText(p) { $('timer').className = 'loading'; $('timer').textContent = `Loading ${Math.round(p * 100)}%`; }
+function loadModel(m) {
+  const token = ++loadToken;
+  api = null; ghost.base = null; ghost.span = null; hideGhost();
+  $('title-name').textContent = displayName(m);
+  { const e = logEntry(m, false); $('thoughts-text').value = (e && e.thoughts) || ''; }
+  $('timer').textContent = ''; $('timer').className = '';
+  $('stage').classList.add('loading');
+  setLoadingText(0);
+  const iframe = $('viewer');
+  client = new Sketchfab('1.12.1', iframe);
+  const t0 = performance.now();
+  loadLog.length = 0; loadLog.t0 = t0;
+  const log = (ev, v) => loadLog.push([Math.round(performance.now() - t0), ev, v]);
+  client.init(m.uid, {
+    autostart: 1, preload: 1, camera: 0, transparent: 0, dnt: 1, autospin: 0,
+    ui_infos: 0, ui_hint: 0, ui_help: 0, ui_settings: 0, ui_vr: 0, ui_ar: 0, ui_inspector: 0, ui_fullscreen: 0,
+    ui_stop: 0, ui_watermark: 0, ui_watermark_link: 0, ui_annotations: 0, ui_theme: 'dark', ui_loading: 1,
+    success(a) {
+      if (token !== loadToken) return;
+      a.start();
+      for (const ev of ['viewerstart', 'modelLoadProgress', 'textureLoadProgress', 'viewerready'])
+        a.addEventListener(ev, e => { if (token === loadToken) log(ev, e && e.progress); });
+      a.addEventListener('modelLoadProgress', e => { if (token === loadToken && phase === 'loading') setLoadingText(e.progress || 0); });
+      // 'viewerready' fires when the model has finished downloading; give it a moment to draw its first frames.
+      a.addEventListener('viewerready', () => {
+        if (token !== loadToken) return;
+        setLoadingText(1);
+        setTimeout(() => token === loadToken && onModelLoaded(a, token), 600);
+      });
+    },
+    error() {
+      if (token !== loadToken) return;
+      $('reel-sub').textContent = 'Could not load this model, trying another…';
+      phase = 'idle'; setTimeout(spin, 1200);
+    },
+  });
+}
+
+/* ---------------- timer ---------------- */
+let remaining = 0, timerIv = null, timerRunning = false, timesUpFired = false;
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function resetTimer() {
+  stopTimer(); timesUpFired = false;
+  remaining = S.minutes * 60;
+  $('timer').className = '';
+  $('timer').textContent = S.minutes ? fmt(remaining) : '';
+  $('btn-timer').style.display = S.minutes ? '' : 'none';
+  $('btn-reveal').classList.remove('attn');
+  updateTimerBtn();
+}
+function startTimer() {
+  if (!S.minutes || timerRunning || remaining <= 0) return;
+  timerRunning = true;
+  let last = performance.now();
+  timerIv = setInterval(() => {
+    const t = performance.now(); remaining -= (t - last) / 1000; last = t;
+    $('timer').textContent = fmt(remaining);
+    $('timer').className = remaining <= 0 ? 'done' : remaining <= 10 ? 'low' : '';
+    if (remaining <= 0) { stopTimer(); timesUp(); }
+  }, 200);
+  updateTimerBtn();
+}
+function stopTimer() { clearInterval(timerIv); timerIv = null; timerRunning = false; updateTimerBtn(); }
+function updateTimerBtn() {
+  const b = $('btn-timer');
+  b.innerHTML = remaining <= 0 && S.minutes ? '<svg class="i"><use href="#i-restart"/></svg>Restart <kbd>R</kbd>' : timerRunning ? '<svg class="i"><use href="#i-pause"/></svg>Pause <kbd>Space</kbd>' : '<svg class="i"><use href="#i-play"/></svg>Start <kbd>Space</kbd>';
+}
+function timesUp() {
+  if (timesUpFired) return; timesUpFired = true;
+  $('timer').textContent = "Time's up";
+  $('btn-reveal').classList.add('attn');
+  beep();
+  if (S.autoreveal) setTimeout(reveal, 900);
+}
+function beep() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35, .7].forEach((t, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = i === 2 ? 880 : 660; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + (i === 2 ? .6 : .25));
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .7);
+    });
+  } catch {}
+}
+$('btn-timer').onclick = () => {
+  if (remaining <= 0) { resetTimer(); startTimer(); } else if (timerRunning) stopTimer(); else startTimer();
+};
+
+/* ---------------- ghost person ---------------- */
+const ghost = { base: null, floorZ: null, unitsPerM: null, on: S.ghost, raf: 0, busy: false, placing: false };
+// Some viewer API calls never fire their callback, so every call gets a timeout.
+const call = (fn, ...args) => new Promise(res => {
+  if (!api) return res(null);
+  const to = setTimeout(() => res(null), 1500);
+  api[fn](...args, (err, v) => { clearTimeout(to); res(err ? null : v); });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function size() { const r = $('viewer').getBoundingClientRect(); return [r.width, r.height]; }
+async function pickGrid(n) {
+  const [W, H] = size(); const out = [];
+  await Promise.all(Array.from({ length: n * n }, (_, k) => {
+    const sx = ((k % n) + .5) / n * W, sy = (Math.floor(k / n) + .5) / n * H;
+    return new Promise(res => api.pickFromScreen([sx, sy], (e, h) => {
+      if (!e && h && h.position3D) out.push({ p: [h.position3D[0], h.position3D[1], h.position3D[2]], sx, sy });
+      res();
+    }));
+  }));
+  return out;
+}
+async function calibrateGhost(attempt = 0) {
+  if (!api) return;
+  const a = api;
+  const cam = await call('getCameraLookAt');
+  if (!cam) return;
+  // Sample the normal view, then zoom out briefly so the whole wall (floor to top) is in frame too.
+  const near = await pickGrid(20);
+  const far = cam.position.map((v, i) => cam.target[i] + (v - cam.target[i]) * 1.9);
+  await call('setCameraLookAt', far, cam.target, 0);
+  await sleep(350);
+  if (a !== api) return;
+  const hits = await pickGrid(28);
+  await call('setCameraLookAt', cam.position, cam.target, 0);
+  if (a !== api) return;
+  const all = near.concat(hits);
+  const zs = all.map(h => h.p[2]).sort((x, y) => x - y);
+  const floorZ = zs[Math.floor(zs.length * .01)], topZ = zs[Math.floor(zs.length * .99)];
+  const span = topZ - floorZ;
+  // Right after loading the scene sometimes hasn't settled and the samples are junk:
+  // a wall is never tiny compared with how far the default camera stands from it. Retry.
+  const camDist = Math.hypot(...cam.position.map((v, i) => v - cam.target[i]));
+  if (all.length < 20 || !(span > camDist * .1)) {
+    if (attempt < 3) setTimeout(() => a === api && calibrateGhost(attempt + 1), 1200);
+    else status('Ghost unavailable: could not measure this scan.');
+    return;
+  }
+  if (!hits.length) hits.push(...near);
+  ghost.floorZ = floorZ;
+  ghost.span = span;
+  // Default spot: at the foot of the wall, left of center (so it doesn't hide the start holds),
+  // stepped ~0.4 m out from the wall toward the viewer.
+  const [W] = size(), aimX = W * (.5 - .25 / 1.9); // ~25% left of center in the normal (un-zoomed) view
+  const low = hits.filter(h => h.p[2] > floorZ + span * .08 && h.p[2] < floorZ + span * .4);
+  const spot = (low.length ? low : hits).slice().sort((p, q) => Math.abs(p.sx - aimX) - Math.abs(q.sx - aimX))[0];
+  const toCam = [cam.position[0] - spot.p[0], cam.position[1] - spot.p[1]];
+  const len = Math.hypot(...toCam) || 1, step = .4 * span / S.wallHeight;
+  ghost.base = [spot.p[0] + toCam[0] / len * step, spot.p[1] + toCam[1] / len * step, floorZ];
+  setGhost(S.ghost);
+}
+function unitsPerM() { return ghost.span ? ghost.span / S.wallHeight : null; }
+function project(p, cam, fov, W, H) {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+  const f = norm(sub(cam.target, cam.position));
+  let r = cross(f, [0, 0, 1]); if (Math.hypot(...r) < 1e-6) r = [1, 0, 0]; r = norm(r);
+  const u = cross(r, f), d = sub(p, cam.position);
+  const z = dot(d, f); if (z <= 1e-6) return null;
+  const t = Math.tan(fov * Math.PI / 360);
+  return [W / 2 + dot(d, r) / z / (t * W / H) * W / 2, H / 2 - dot(d, u) / z / t * H / 2];
+}
+async function ghostFrame() {
+  ghost.raf = requestAnimationFrame(ghostFrame);
+  if (ghost.busy || !api || !ghost.base) return;
+  ghost.busy = true;
+  const [cam, fov] = await Promise.all([call('getCameraLookAt'), ghost.fov ? ghost.fov : call('getFov')]);
+  ghost.busy = false;
+  if (!cam || !fov) return;
+  ghost.fov = fov;
+  const upm = unitsPerM(); if (!upm) return;
+  const [W, H] = size();
+  const off = $('viewer').getBoundingClientRect().top - $('stage').getBoundingClientRect().top;
+  const b = project(ghost.base, cam, fov, W, H);
+  const top = project([ghost.base[0], ghost.base[1], ghost.base[2] + S.ghostHeight * upm], cam, fov, W, H);
+  const el = $('ghost');
+  if (!b || !top) { el.style.display = 'none'; return; }
+  b[1] += off; top[1] += off;
+  const dx = top[0] - b[0], dy = top[1] - b[1], L = Math.hypot(dx, dy);
+  const ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+  el.style.display = 'block';
+  el.style.height = L + 'px';
+  el.style.width = (L * 44 / 175) + 'px';
+  el.style.transform = `translate(${b[0] - L * 22 / 175}px, ${b[1] - L}px) rotate(${ang}deg)`;
+}
+function hideGhost() { cancelAnimationFrame(ghost.raf); ghost.raf = 0; $('ghost').style.display = 'none'; }
+function setGhost(on) {
+  ghost.on = on;
+  $('btn-ghost').classList.toggle('on', on);
+  $('btn-place').style.display = on ? '' : 'none';
+  $('ghost-tag').textContent = S.ghostHeight.toFixed(2) + ' m';
+  hideGhost();
+  if (on && ghost.base) { ghost.fov = null; ghost.raf = requestAnimationFrame(ghostFrame); }
+}
+$('btn-ghost').onclick = () => { S.ghost = !ghost.on; $('set-ghost').checked = S.ghost; save(); setGhost(S.ghost); };
+$('btn-place').onclick = () => { ghost.placing = true; $('place-hint').classList.add('on'); };
+$('place-hint').onclick = e => {
+  const r = $('viewer').getBoundingClientRect();
+  $('place-hint').classList.remove('on'); ghost.placing = false;
+  if (!api) return;
+  api.pickFromScreen([e.clientX - r.left, e.clientY - r.top], (err, h) => {
+    if (err || !h || !h.position3D) { status('Nothing there. Click on the wall or floor.'); return; }
+    ghost.base = [h.position3D[0], h.position3D[1], ghost.floorZ ?? h.position3D[2]];
+    setGhost(true);
+  });
+};
+
+/* ---------------- answer ---------------- */
+// Saved beta videos live in betas.json in the BetaCups folder, written by serve.ps1.
+const betaKey = uid => 'betacups-beta:' + uid; // old localStorage location, migrated on load
+let betas = {};
+// config.json (in the BetaCups folder) can hold a YouTube API key, so it doesn't need typing into Settings.
+let config = {};
+const ytKey = () => S.ytKey || config.youtubeApiKey || '';
+async function loadConfig() {
+  try { const r = await fetch('config.json', { cache: 'no-store' }); if (r.ok) config = await r.json(); } catch {}
+  if (config.youtubeApiKey) $('set-ytkey').placeholder = 'Using the key from config.json';
+}
+async function saveBeta(m, link) {
+  if (WEB) { // browser storage: your own timestamps on top of the shipped betas.json (null = removed)
+    const mine = store.get('betacups-betas', {});
+    mine[m.uid] = link ? { link, name: m.name, saved: new Date().toISOString().slice(0, 10) } : null;
+    store.set('betacups-betas', mine);
+    if (link) betas[m.uid] = mine[m.uid]; else delete betas[m.uid];
+    return;
+  }
+  const r = await fetch('api/beta', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: m.uid, link, name: m.name }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'server error ' + r.status);
+  if (link) betas[m.uid] = { link, name: m.name }; else delete betas[m.uid];
+}
+async function loadBetas() {
+  try {
+    const r = await fetch('betas.json', { cache: 'no-store' });
+    if (r.ok) betas = await r.json();
+  } catch { if (!WEB) return; }
+  if (WEB) {
+    for (const [uid, v] of Object.entries(store.get('betacups-betas', {}))) { if (v) betas[uid] = v; else delete betas[uid]; }
+    return;
+  }
+  // One-time migration of links saved by the earlier localStorage version.
+  try {
+    for (const k of Object.keys(localStorage).filter(k => k.startsWith('betacups-beta:'))) {
+      const uid = k.slice(14), link = JSON.parse(localStorage.getItem(k));
+      if (!betas[uid] && link) await saveBeta({ uid, name: '' }, link);
+      localStorage.removeItem(k);
+    }
+  } catch {}
+}
+function parseYouTube(s) {
+  try {
+    const u = new URL(s.trim());
+    let id = u.searchParams.get('v');
+    if (!id && u.hostname.endsWith('youtu.be')) id = u.pathname.slice(1);
+    if (!id) id = (u.pathname.match(/\/(?:live|embed|shorts)\/([\w-]{6,})/) || [])[1];
+    if (!id) return null;
+    const t = (u.searchParams.get('t') || u.searchParams.get('start') || '0').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    const start = t ? (+(t[1] || 0)) * 3600 + (+(t[2] || 0)) * 60 + (+(t[3] || 0)) : 0;
+    return { id, start };
+  } catch { return null; }
+}
+// Videos play through YouTube's player API so "Set timestamp" can read where you are in the video.
+let ytApiReady = null, ytPlayer = null, curVideo = null;
+function loadYouTubeApi() {
+  if (!ytApiReady) ytApiReady = new Promise(res => {
+    if (window.YT && window.YT.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev && prev(); res(); };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => res();
+    document.head.appendChild(s);
+    setTimeout(res, 6000); // don't wait forever; fall back to a plain embed
+  });
+  return ytApiReady;
+}
+function clearVideo() {
+  try { ytPlayer && ytPlayer.destroy(); } catch {}
+  ytPlayer = null; curVideo = null;
+  $('ans-video').innerHTML = '';
+  updateStampButtons();
+}
+async function embed(v) {
+  clearVideo();
+  curVideo = v;
+  $('ans-video').innerHTML = '<div id="yt-slot"></div>';
+  updateStampButtons();
+  await loadYouTubeApi();
+  if (curVideo !== v) return;
+  if (window.YT && window.YT.Player) {
+    ytPlayer = new YT.Player('yt-slot', { videoId: v.id, width: '100%', height: '100%',
+      playerVars: { start: v.start || 0, autoplay: 1, rel: 0, playsinline: 1 } });
+  } else {
+    $('ans-video').innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(v.id)}?start=${v.start || 0}&autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Beta video"></iframe>`;
+  }
+}
+function updateStampButtons() {
+  $('ans-stamp').disabled = !curVideo;
+  $('ans-stamp').style.opacity = curVideo ? '' : '.45';
+  $('ans-unstamp').style.display = cur && betas[cur.uid] ? '' : 'none';
+}
+const ansMsg = t => { $('ans-msg').textContent = t; };
+$('ans-stamp').onclick = async () => {
+  if (!cur || !curVideo) return;
+  let t = null;
+  try { t = ytPlayer && ytPlayer.getCurrentTime ? Math.floor(ytPlayer.getCurrentTime()) : null; } catch {}
+  if (t == null || isNaN(t)) { ansMsg('Couldn’t read the video position yet. Press play first, then try again.'); return; }
+  try {
+    await saveBeta(cur, `https://youtu.be/${curVideo.id}?t=${t}`);
+    curVideo = { ...curVideo, start: t };
+    ansMsg(`Saved ${hms(t)}. Next time this boulder opens the video right here.`);
+  } catch (e) { ansMsg('Could not save to betas.json: ' + e.message + ' (is the page running through start.bat?)'); }
+  updateStampButtons();
+};
+$('ans-unstamp').onclick = async () => {
+  if (!cur) return;
+  try { await saveBeta(cur, ''); ansMsg('Removed the saved time for this boulder.'); } catch (e) { ansMsg('Could not update betas.json: ' + e.message); }
+  updateStampButtons();
+};
+function searchQuery(m) {
+  const w = m.wc; // matches how IFSC titles replays, e.g. "Men's Boulder final || Salt Lake City 2023"
+  if (w) return `IFSC ${w.event === 'World Championships' ? 'World Championships ' : ''}${w.place} ${w.year} ${w.gender === 'Men' ? "men's" : "women's"} boulder ${w.round.toLowerCase()}`;
+  let q = m.name.replace(/\bWC\b/, 'World Cup');
+  const lbl = q.match(/\b([MW])(\d)\b/);
+  if (lbl) q = q.replace(lbl[0], `${lbl[1] === 'M' ? 'men' : 'women'} boulder ${lbl[2]}`);
+  return q + ' bouldering';
+}
+async function reveal() {
+  if (!cur || (phase !== 'observe' && phase !== 'answer')) return;
+  phase = 'answer';
+  stopTimer();
+  const m = cur;
+  $('title-name').textContent = niceName(m);
+  $('ans-title').textContent = niceName(m);
+  const desc = (m.description || '').split('\n').filter(l => l && !/^[—-]+$/.test(l.trim())).slice(1, 3).join('\n');
+  $('ans-meta').textContent = desc || new Date(m.publishedAt).toLocaleDateString();
+  $('ans-sketchfab').href = m.viewerUrl || `https://sketchfab.com/3d-models/${m.uid}`;
+  $('ans-results').innerHTML = ''; $('ans-link').value = ''; $('ans-link').style.borderColor = '';
+  ansMsg('Scrub to where the boulder starts and press Set timestamp to save it for next time.');
+  // World Cup boulders find their video automatically; the paste-a-link box is for everything else.
+  $('ans-linkrow').style.display = m.wc ? 'none' : '';
+  const entry = logEntry(m);
+  entry.revealed = true; saveLogbook();
+  $('ans-thoughts').value = entry.thoughts || '';
+  $('ans-review').value = entry.review || '';
+  $('answer').classList.add('show');
+  clearVideo();
+
+  // 1. A link saved for this exact boulder (betas.json)
+  const saved = betas[m.uid] && betas[m.uid].link;
+  const sv = saved && parseYouTube(saved);
+  if (sv) { embed(sv); $('ans-link').value = saved; sourceNote(m, 'Saved beta for this boulder (betas.json).'); return; }
+  // 1b. The full-round replay pre-found for this World Cup boulder (worldcup.json)
+  if (m.wc && m.wc.video) {
+    embed({ id: m.wc.video, start: m.wc.t ?? m.wc.t0 ?? 0 });
+    sourceNote(m, m.wc.t != null
+      ? `Full ${m.wc.round.toLowerCase()} replay, at ${m.wc.gender[0]}${m.wc.number} (${hms(m.wc.t)}).`
+      : m.wc.t0 != null
+        ? `Full ${m.wc.round.toLowerCase()} replay, from where the climbing starts (${hms(m.wc.t0)}). Find ${m.wc.gender[0]}${m.wc.number} and press Set timestamp.`
+        : 'Full replay of this round. No timestamp listed for this boulder: scrub to it and press Set timestamp.');
+    return;
+  }
+  // 2. A finals video you listed by hand (finals.json)
+  const fin = await findFinalsVideo(m);
+  if (cur !== m) return;
+  if (fin) {
+    embed(fin.video); sourceNote(m, fin.note);
+    if (!fin.timed) { // no time listed in finals.json: try the video's own description/comments
+      const ts = await timestampFor(m, fin.video.id);
+      if (ts && cur === m) {
+        embed({ id: fin.video.id, start: ts.t });
+        sourceNote(m, `From finals.json: “${fin.label}”. Jumped to ${hms(ts.t)} using the video's ${ts.from}: “${ts.label.slice(0, 60)}”.`);
+      }
+    }
+    return;
+  }
+  // 3. A link in the scan's own description
+  const fromDesc = ((m.description || '').match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/\S+/) || [])[0];
+  const dv = fromDesc && parseYouTube(fromDesc);
+  if (dv) { embed(dv); sourceNote(m, 'Linked in the scan’s description.'); return; }
+  // 4. YouTube search
+  searchYouTube(m);
+}
+
+function sourceNote(m, text) {
+  const box = $('ans-results');
+  box.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'row msg';
+  const span = document.createElement('span'); span.textContent = text;
+  const btn = document.createElement('button'); btn.className = 'ctl'; btn.innerHTML = '<svg class="i"><use href="#i-search"/></svg>Search YouTube instead';
+  btn.onclick = () => searchYouTube(m);
+  row.append(span, btn);
+  box.appendChild(row);
+}
+
+/* finals.json: hand-made list of finals videos, matched by keywords in the boulder's name. */
+function parseTime(t) {
+  if (t == null || t === '') return null;
+  if (typeof t === 'number') return t;
+  const s = String(t).trim();
+  if (/^\d+(:\d{1,2}){1,2}$/.test(s)) return s.split(':').reduce((a, v) => a * 60 + +v, 0);
+  const hms = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  return hms ? (+(hms[1] || 0)) * 3600 + (+(hms[2] || 0)) * 60 + (+(hms[3] || 0)) : null;
+}
+function boulderInfo(name) {
+  let g = null, n = null, mm;
+  if ((mm = name.match(/\b([MW])(\d+)\b/))) { g = mm[1]; n = mm[2]; }
+  else if ((mm = name.match(/\b(Men|Women)(?:'s)?\s*(\d+)/i))) { g = mm[1][0].toUpperCase(); n = mm[2]; }
+  else if (/\bwomen\b/i.test(name)) g = 'W'; else if (/\bmen\b/i.test(name)) g = 'M';
+  return { g, n };
+}
+async function findFinalsVideo(m) {
+  let data;
+  try { const r = await fetch('finals.json', { cache: 'no-store' }); if (!r.ok) return null; data = await r.json(); }
+  catch (e) { status('finals.json could not be read: ' + e.message); return null; }
+  const name = m.name.toLowerCase(), { g, n } = boulderInfo(m.name);
+  let best = null;
+  for (const e of (data && data.videos) || []) {
+    const words = [].concat(e.match || []).map(w => String(w).toLowerCase()).filter(Boolean);
+    if (!words.length || !words.every(w => name.includes(w))) continue;
+    const eg = e.gender ? String(e.gender)[0].toUpperCase() : null;
+    if (eg && g && eg !== g) continue;
+    const v = parseYouTube(String(e.video || ''));
+    if (!v) continue;
+    if (!best || words.length > best.score) best = { e, v, score: words.length };
+  }
+  if (!best) return null;
+  const { e, v } = best, b = e.boulders || {};
+  // Boulder keys can be "M1"/"W3" (for a men+women video) or just "1" (when the entry has a gender).
+  const t = n ? parseTime(b[(g || '') + n] ?? b[n]) : null;
+  const video = { id: v.id, start: t ?? v.start };
+  const label = e.title || e.match.join(' ');
+  return { video, label, timed: t != null, note: t != null ? `From finals.json: “${label}”, boulder ${(g || '') + n}.` : `From finals.json: “${label}” (no timestamp for this boulder; skip ahead).` };
+}
+
+/* ---------- reading timestamps from a video's description / comments ---------- */
+// What a line of text says about a boulder: gender (M/W), boulder number, round.
+function labelInfo(s) {
+  const l = s.toLowerCase();
+  let g = null, n = null, r = null, mm;
+  if (/wom[ae]n|female|ladies|女子|\bw\s?\d\b/.test(l)) g = 'W';
+  else if (/\bmen|\bmale|男子|\bm\s?\d\b/.test(l)) g = 'M';
+  if ((mm = l.match(/\b[mw]\s?(\d)\b/))) n = mm[1];
+  else if ((mm = l.match(/(?:boulder|problem|bloc|prob\.)\s*(?:no\.?|#|number)?\s*(\d)\b/))) n = mm[1];
+  else if ((mm = l.match(/\b(\d)(?:st|nd|rd|th)?\s+(?:boulder|problem)/))) n = mm[1];
+  else if ((mm = s.match(/第\s*(\d)\s*課題|(\d)\s*課題/))) n = mm[1] || mm[2];
+  if (/semi|準決勝/.test(l)) r = 'semi'; else if (/qual|予選/.test(l)) r = 'qual'; else if (/final|決勝/.test(l)) r = 'final';
+  return { g, n, r };
+}
+// Split text into (time, label) pairs. Handles "12:34 Men's Boulder 1", "Boulder 1 - 12:34", "M1 5:00 / M2 9:30".
+function parseChapters(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const re = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?!\d)/g, ms = [...line.matchAll(re)];
+    if (!ms.length) { if (line.trim()) out.push({ t: null, label: line }); continue; }
+    // "12:34 Boulder 1" → label follows the time; "Boulder 1 - 12:34" / "M1 5:00 | M2 9:30" → label precedes it.
+    const timeFirst = !/[a-z぀-鿿]/i.test(line.slice(0, ms[0].index));
+    ms.forEach((mt, i) => {
+      const end = mt.index + mt[0].length, next = i + 1 < ms.length ? ms[i + 1].index : line.length;
+      const prevEnd = i ? ms[i - 1].index + ms[i - 1][0].length : 0;
+      const label = (timeFirst ? line.slice(end, next) : line.slice(prevEnd, mt.index)).replace(/^[\s\-–—:|.)\]]+|[\s\-–—:|(\[]+$/g, '');
+      out.push({ t: (+(mt[1] || 0)) * 3600 + (+mt[2]) * 60 + (+mt[3]), label });
+    });
+  }
+  return out;
+}
+// Find the earliest time in `text` that refers to boulder m (e.g. "IFSC ... Final W3").
+const ROUND_KEY = { 'Final': 'final', 'Semi-final': 'semi', 'Qualification': 'qual' };
+function findTimestamp(text, title, m) {
+  const target = m.wc ? { g: m.wc.gender[0], n: String(m.wc.number) } : boulderInfo(m.name);
+  const tr = m.wc ? ROUND_KEY[m.wc.round] : labelInfo(m.name).r;
+  if (!target.n) return null;
+  const tl = String(title || '').toLowerCase();
+  const tW = /wom[ae]n|女子/.test(tl), tM = /\bmen|男子/.test(tl);
+  let cg = tW && !tM ? 'W' : tM && !tW ? 'M' : null, cr = labelInfo(tl).r, cn = null, best = null;
+  for (const ch of parseChapters(text)) {
+    const li = labelInfo(ch.label);
+    if (ch.t == null) { // a header line: "Women's Final", or "W1" with the times listed under it
+      if (li.g) cg = li.g; if (li.r) cr = li.r;
+      cn = li.n; continue;
+    }
+    const n = li.n ?? cn;
+    if (n !== target.n) continue;
+    const g = li.g || cg, r = li.r || cr;
+    if (tr && r && tr !== r) continue;
+    if (target.g && g && target.g !== g) continue;
+    const score = target.g && g ? 2 : 1;
+    if (!best || score > best.score || (score === best.score && ch.t < best.t)) best = { t: ch.t, score, label: ch.label.trim() || (target.g || '') + target.n };
+  }
+  if (best) return best;
+  // A table of climbers, one row each with a time per boulder ("Johanna 13:01 33:40 59:28 1:21:36"):
+  // column k is boulder k, and the earliest time in a column is when that boulder starts.
+  if (target.g && cg && target.g !== cg) return null; // the video (or comment) is about the other category
+  let col = null;
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const ts = [...line.matchAll(/(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?!\d)/g)].map(mt => (+(mt[1] || 0)) * 3600 + (+mt[2]) * 60 + (+mt[3]));
+    if (ts.length < 3 || ts.length > 5 || ts.length < +target.n || labelInfo(line).n != null) continue;
+    if (ts.some((t, i) => i && t <= ts[i - 1])) continue; // must run forward like a rotation
+    const t = ts[+target.n - 1];
+    if (col == null || t < col) col = t;
+  }
+  return col != null ? { t: col, score: 1, label: `table, boulder ${target.n}` } : null;
+}
+// "Climbing starts at 13:15" / "14:35 women's climbing starts, 2:11:05 for men's": when the round's climbing begins.
+function findStart(text, title, g) {
+  const tg = titleGender(String(title || '')); let best = null;
+  for (const ch of parseChapters(text)) {
+    if (ch.t == null || !/\bstarts?\b|\bbegins?\b/i.test(ch.label) || /restart/i.test(ch.label)) continue;
+    const lg = labelInfo(ch.label).g || tg;
+    if (g && lg && lg !== g) continue;
+    if (best == null || ch.t < best) best = ch.t;
+  }
+  return best;
+}
+// Is this video about the same competition as boulder m? Same year, and the event/location named in the
+// title or description. Search results often include other years or venues, whose timestamps would be wrong.
+const GENERIC = new Set(['ifsc', 'climbing', 'world', 'cup', 'worldcup', 'series', 'final', 'finals', 'semi', 'semifinal', 'qualification',
+  'boulder', 'bouldering', 'men', 'women', 'the', 'and', 'top', 'round']);
+const ALIASES = { slc: ['salt lake'], wch: ['world championship', 'worlds'], wc: [], usa: ['usa', 'united states'] };
+function sameEvent(m, snippet) {
+  const text = (snippet.title + '\n' + (snippet.description || '').slice(0, 800)).toLowerCase();
+  const year = m.wc ? String(m.wc.year) : (m.name.match(/\b(20[12]\d)\b/) || [])[1];
+  if (year && !text.includes(year)) return false;
+  const words = (m.wc ? m.wc.place : m.name).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !GENERIC.has(w) && !/^\d+$/.test(w) && !/^[mw]\d+$/.test(w));
+  if (!words.length) return true;
+  return words.some(w => text.includes(w) || (ALIASES[w] || []).some(a => text.includes(a)));
+}
+const ytApi = async (path) => {
+  const j = await (await fetch(`https://www.googleapis.com/youtube/v3/${path}&key=${encodeURIComponent(ytKey())}`)).json();
+  if (j.error) throw new Error(j.error.message);
+  return j;
+};
+async function videoDetails(ids) {
+  const j = await ytApi(`videos?part=snippet&id=${ids.map(encodeURIComponent).join(',')}`);
+  return Object.fromEntries((j.items || []).map(v => [v.id, v.snippet]));
+}
+async function timestampFromComments(id, title, m) {
+  try {
+    const j = await ytApi(`commentThreads?part=snippet&videoId=${encodeURIComponent(id)}&maxResults=50&order=relevance&textFormat=plainText`);
+    let best = null;
+    for (const c of j.items || []) {
+      const r = findTimestamp(c.snippet.topLevelComment.snippet.textOriginal, title, m);
+      if (r && (!best || r.score > best.score || (r.score === best.score && r.t < best.t))) best = r;
+    }
+    return best && { ...best, from: 'comments' };
+  } catch { return null; } // comments disabled etc.
+}
+// Description first (no extra cost if we already have it), then comments.
+async function timestampFor(m, id, snippet) {
+  if (!ytKey()) return null;
+  try {
+    snippet = snippet || (await videoDetails([id]))[id];
+    if (!snippet) return null;
+    const d = findTimestamp(snippet.description, snippet.title, m);
+    if (d) return { ...d, from: 'description' };
+    return await timestampFromComments(id, snippet.title, m);
+  } catch { return null; }
+}
+const hms = s => { const h = Math.floor(s / 3600), mn = Math.floor(s / 60) % 60, sc = s % 60; return (h ? h + ':' + String(mn).padStart(2, '0') : mn) + ':' + String(sc).padStart(2, '0'); };
+
+async function searchYouTube(m) {
+  const q = searchQuery(m);
+  const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  $('ans-results').innerHTML = '';
+  const key = ytKey();
+  if (key) {
+    $('ans-video').innerHTML = '<div class="novideo">Searching YouTube…</div>';
+    try {
+      const j = await ytApi(`search?part=snippet&type=video&maxResults=8&q=${encodeURIComponent(q)}`);
+      const items = (j.items || []).filter(i => i.id && i.id.videoId);
+      if (!items.length) throw new Error('No results');
+      if (cur !== m) return;
+      $('ans-video').innerHTML = '<div class="novideo">Reading video timestamps…</div>';
+      // Full descriptions for all results in one cheap call, then look for this boulder's timestamp.
+      const details = await videoDetails(items.map(i => i.id.videoId)).catch(() => ({}));
+      let pick = null;
+      // Same competition only, best first: matching round and gender in the title beat YouTube's own order.
+      const want = m.wc ? { r: ROUND_KEY[m.wc.round] } : labelInfo(m.name);
+      const wantG = m.wc ? m.wc.gender[0] : boulderInfo(m.name).g;
+      const fit = sn => {
+        const t = sn.title.toLowerCase(), r = labelInfo(t).r;
+        const W = /wom[ae]n|女子/.test(t), M = /\bmen|男子/.test(t), g = W && !M ? 'W' : M && !W ? 'M' : null;
+        return (want.r && r ? (r === want.r ? 2 : -2) : 0) + (wantG && g ? (g === wantG ? 1 : -2) : 0);
+      };
+      const same = items.filter(it => details[it.id.videoId] && sameEvent(m, details[it.id.videoId]))
+        .map((it, i) => ({ it, i, f: fit(details[it.id.videoId]) })).sort((a, b) => b.f - a.f || a.i - b.i).map(x => x.it);
+      for (const it of same) {
+        const sn = details[it.id.videoId];
+        const d = findTimestamp(sn.description, sn.title, m);
+        if (d) { pick = { it, ts: { ...d, from: 'description' } }; break; }
+      }
+      if (!pick) {
+        const top = same.slice(0, 3);
+        const found = await Promise.all(top.map(it => timestampFromComments(it.id.videoId, (details[it.id.videoId] || it.snippet).title, m)));
+        const i = found.findIndex(Boolean);
+        if (i >= 0) pick = { it: top[i], ts: found[i] };
+      }
+      if (cur !== m) return;
+      const first = pick ? pick.it : (same[0] || items[0]);
+      const box = $('ans-results');
+      box.innerHTML = '';
+      const note = document.createElement('div');
+      note.style.cssText = 'color:var(--muted);font-size:12px;align-self:center;flex:0 0 240px';
+      const show = (it, ts) => {
+        embed({ id: it.id.videoId, start: ts ? ts.t : 0 });
+        note.textContent = ts
+          ? `Jumped to ${hms(ts.t)} using the video's ${ts.from}: “${ts.label.slice(0, 60)}”.`
+          : 'No timestamp for this boulder in this video. Scrub to where it starts and press Set timestamp to save it.';
+      };
+      show(first, pick && pick.ts);
+      if (pick) saveBeta(m, `https://youtu.be/${pick.it.id.videoId}?t=${pick.ts.t}`).catch(() => {});
+      items.forEach(it => {
+        const b = document.createElement('button');
+        if (it === first) b.className = 'cur';
+        b.innerHTML = `<img alt="" src="${it.snippet.thumbnails.medium.url}">`;
+        b.appendChild(document.createTextNode(it.snippet.title.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"')));
+        b.onclick = async () => {
+          box.querySelectorAll('button').forEach(x => x.classList.remove('cur')); b.classList.add('cur');
+          show(it, null);
+          const ts = await timestampFor(m, it.id.videoId, details[it.id.videoId]);
+          if (ts && b.classList.contains('cur') && cur === m) show(it, ts);
+        };
+        box.appendChild(b);
+      });
+      box.prepend(note);
+      return;
+    } catch (e) {
+      if (cur !== m) return;
+      $('ans-msg').textContent = 'YouTube search failed: ' + e.message;
+    }
+  }
+  if (cur !== m) return;
+  $('ans-video').innerHTML = `<div class="novideo">
+      <div>No saved beta video for this boulder yet.</div>
+      <a class="yt" href="${ytSearch}" target="_blank" rel="noreferrer"><svg class="i"><use href="#i-play"/></svg>Watch the beta on YouTube</a>
+      <div style="font-size:13px">Search: “${q.replace(/</g, '&lt;')}”. Found it? Paste the link below to play it here, then press Set timestamp.</div>
+    </div>`;
+}
+/* ---------- pre-finding World Cup replays ----------
+   One YouTube search per round (event + year + round), not per boulder, preferring whole-round replays over
+   single-boulder clips. Each boulder in worldcup.json gets "video" (YouTube id; "" = searched, nothing found),
+   "t" (second the boulder starts, read from the video's description or comments) or, failing that,
+   "t0" (second the round's climbing starts). */
+const isoSecs = d => { const mm = String(d || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return mm ? (+(mm[1] || 0)) * 3600 + (+(mm[2] || 0)) * 60 + (+(mm[3] || 0)) : 0; };
+const titleGender = t => { t = t.toLowerCase(); const W = /wom[ae]n|女子/.test(t), M = /\bmen\b|\bmen'|男子/.test(t); return W && !M ? 'W' : M && !W ? 'M' : null; };
+const wcGroupKey = b => [b.event, b.year, b.place, b.edition || 0, b.round, b.format || ''].join('|');
+// Recaps and highlight reels skip most of the climbing; a "combined" video is the wrong format for a boulder round.
+const badReplay = (title, w) => /recap|highlight|best of|\btop \d|reaction|shorts/i.test(title) || (/combine/i.test(title) && w.format !== 'Combined');
+let wcBuild = null;
+const commentCache = new Map();
+const videoComments = id => {
+  if (!commentCache.has(id)) commentCache.set(id, ytApi(`commentThreads?part=snippet&videoId=${encodeURIComponent(id)}&maxResults=100&order=relevance&textFormat=plainText`)
+    .then(j => (j.items || []).map(c => c.snippet.topLevelComment.snippet.textOriginal)).catch(() => []));
+  return commentCache.get(id);
+};
+// Where each boulder in `bs` (one round, one category) starts in video v: description first, then comments.
+async function timesInVideo(v, bs) {
+  const res = new Map(), g = bs[0].gender[0];
+  const scan = texts => {
+    for (const text of texts) for (const b of bs) {
+      const d = findTimestamp(text, v.sn.title, { wc: b, name: b.name });
+      const o = res.get(b.uid);
+      if (d && (!o || d.score > o.score || (d.score === o.score && d.t < o.t))) res.set(b.uid, d);
+    }
+  };
+  scan([v.sn.description]);
+  let start = findStart(v.sn.description, v.sn.title, g), cm = null;
+  if (res.size < bs.length) {
+    cm = await videoComments(v.id);
+    scan(cm);
+    if (start == null) for (const c of cm) { const s = findStart(c, v.sn.title, g); if (s != null && (start == null || s < start)) start = s; }
+  }
+  return { res, start };
+}
+function applyTimes(bs, v, found, st) {
+  for (const b of bs) {
+    delete b.t; delete b.t0;
+    b.video = v ? v.id : '';
+    if (!v) continue;
+    st.found++;
+    const d = found.res.get(b.uid);
+    if (d) { b.t = d.t; st.timed++; }
+    else if (found.start != null) { if (b.number === 1) { b.t = found.start; st.timed++; } else b.t0 = found.start; }
+  }
+}
+const saveWorldcup = () => WEB ? Promise.resolve() : fetch('api/worldcup', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: wcFileText(worldcup) }).catch(() => {});
+
+async function buildWcVideos({ redo = false, log = () => {} } = {}) {
+  if (!worldcup || !ytKey()) throw new Error(!ytKey() ? 'No YouTube API key' : 'worldcup.json not loaded');
+  const groups = new Map();
+  for (const b of worldcup) {
+    if (b.exclude || (!redo && b.video !== undefined)) continue;
+    const k = wcGroupKey(b); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b);
+  }
+  // Videos already used by another edition of the same round (two events at one venue in a year).
+  const usedBy = new Map();
+  for (const b of worldcup) if (b.video) usedBy.set(b.video, wcGroupKey(b));
+  const st = wcBuild = { groups: groups.size, done: 0, searches: 0, found: 0, timed: 0, errors: [], running: true };
+  try {
+    for (const [key, list] of groups) {
+      const w = list[0], wantR = ROUND_KEY[w.round];
+      const genders = [...new Set(list.map(b => b.gender[0]))];
+      const what = `${w.format === 'Boulder & Lead' ? 'boulder & lead' : 'boulder'} ${w.round.toLowerCase()}`;
+      const base = `IFSC ${w.event === 'World Championships' ? 'World Championships ' : 'World Cup '}${w.place} ${w.year} ${what}`;
+      const pool = new Map(); // id -> { id, sn, secs }
+      const search = async q => {
+        st.searches++;
+        const j = await ytApi(`search?part=snippet&type=video&maxResults=15&q=${encodeURIComponent(q)}`);
+        const ids = (j.items || []).map(i => i.id && i.id.videoId).filter(id => id && !pool.has(id));
+        if (!ids.length) return;
+        const d = await ytApi(`videos?part=snippet,contentDetails&id=${ids.join(',')}`);
+        for (const v of d.items || []) pool.set(v.id, { id: v.id, sn: v.snippet, secs: isoSecs(v.contentDetails && v.contentDetails.duration) });
+      };
+      // Same event, right round and category, not a recap, long enough to be a whole round.
+      const candidates = g => [...pool.values()].filter(v => {
+        if (!sameEvent({ wc: w, name: w.name }, v.sn) || badReplay(v.sn.title, w)) return false;
+        if (usedBy.has(v.id) && usedBy.get(v.id) !== key && w.edition > 1) return false;
+        const r = labelInfo(v.sn.title).r; if (wantR && r && r !== wantR) return false;
+        const tg = titleGender(v.sn.title); if (tg && tg !== g) return false;
+        return v.secs >= 25 * 60;
+      }).sort((a, b) => (titleGender(b.sn.title) === g) - (titleGender(a.sn.title) === g) || b.secs - a.secs);
+      try {
+        await search(base);
+        if (genders.every(g => !candidates(g).length)) await search(`${w.place} ${w.year} ${what}`);
+        for (const g of genders) if (!candidates(g).length) await search(`${base} ${g === 'M' ? "men's" : "women's"}`);
+      } catch (e) { st.errors.push(w.place + ' ' + w.year + ': ' + e.message); if (/quota/i.test(e.message)) break; st.done++; continue; }
+      for (const g of genders) {
+        const bs = list.filter(b => b.gender[0] === g);
+        let best = null;
+        for (const v of candidates(g).slice(0, 5)) {
+          const found = await timesInVideo(v, bs);
+          const score = found.res.size * 2 + (found.start != null ? 1 : 0);
+          if (!best || score > best.score) best = { v, found, score };
+          if (found.res.size === bs.length) break;
+        }
+        applyTimes(bs, best && best.v, best && best.found, st);
+        if (best) usedBy.set(best.v.id, key);
+        log(`${w.place} ${w.year}${w.edition > 1 ? ' #' + w.edition : ''} ${w.round} ${g}: ${best ? best.v.sn.title + ' (' + best.found.res.size + '/' + bs.length + ' timed' + (best.found.start != null ? ', start ' + hms(best.found.start) : '') + ')' : 'no full replay found'}`);
+      }
+      st.done++;
+      if (st.done % 5 === 0) await saveWorldcup();
+    }
+  } finally {
+    wcIndex(); await saveWorldcup(); st.running = false;
+  }
+  return st;
+}
+
+// Re-read the timestamps of videos already in worldcup.json (cheap: no searches), and send recaps or
+// videos shared by two editions of the same round back to be searched again.
+async function retimeWcVideos({ log = () => {} } = {}) {
+  const byVideo = new Map();
+  for (const b of worldcup) if (b.video && !b.exclude) { const k = b.video + '|' + wcGroupKey(b) + '|' + b.gender[0]; if (!byVideo.has(k)) byVideo.set(k, []); byVideo.get(k).push(b); }
+  const ids = [...new Set([...byVideo.keys()].map(k => k.split('|')[0]))], sn = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    const d = await ytApi(`videos?part=snippet&id=${ids.slice(i, i + 50).join(',')}`);
+    for (const v of d.items || []) sn[v.id] = v.snippet;
+  }
+  const st = { found: 0, timed: 0, resend: 0 }, groupsOf = new Map();
+  for (const bs of byVideo.values()) { const id = bs[0].video; if (!groupsOf.has(id)) groupsOf.set(id, new Set()); groupsOf.get(id).add(wcGroupKey(bs[0])); }
+  for (const bs of byVideo.values()) {
+    const w = bs[0], s = sn[w.video];
+    if (!s || badReplay(s.title, w) || (groupsOf.get(w.video).size > 1 && w.edition > 1)) { bs.forEach(b => { delete b.video; delete b.t; delete b.t0; }); st.resend += bs.length; log(`${w.place} ${w.year} ${w.gender[0]}: search again (${s ? s.title : 'video gone'})`); continue; }
+    const found = await timesInVideo({ id: w.video, sn: s }, bs);
+    applyTimes(bs, { id: w.video }, found, st);
+    log(`${w.place} ${w.year}${w.edition > 1 ? ' #' + w.edition : ''} ${w.round} ${w.gender[0]}: ${s.title} (${found.res.size}/${bs.length} timed${found.start != null ? ', start ' + hms(found.start) : ''})`);
+  }
+  wcIndex(); await saveWorldcup();
+  return st;
+}
+
+$('set-findreplays').onclick = async () => {
+  if (wcBuild && wcBuild.running) return;
+  const msg = $('findreplays-msg'), iv = setInterval(() => { if (wcBuild) msg.textContent = `Searching… ${wcBuild.done}/${wcBuild.groups} rounds`; }, 500);
+  try {
+    const st = await buildWcVideos();
+    msg.textContent = st.groups ? `Done: ${st.found} boulders got a replay, ${st.timed} with a timestamp.${st.errors.length ? ' Errors: ' + st.errors.join('; ') : ''}` : 'Every World Cup boulder already has a replay.';
+  } catch (e) { msg.textContent = 'Could not search: ' + e.message; }
+  clearInterval(iv);
+};
+
+function closeAnswer() { $('answer').classList.remove('show'); clearVideo(); }
+$('btn-reveal').onclick = reveal;
+$('ans-back').onclick = () => { closeAnswer(); phase = 'observe'; };
+$('ans-next').onclick = spin;
+$('btn-next').onclick = spin;
+$('spin').onclick = spin;
+$('ans-save').onclick = async () => {
+  if (!cur) return;
+  const m = cur, link = $('ans-link').value.trim();
+  const v = link ? parseYouTube(link) : null;
+  const msg = ansMsg;
+  if (link && !v) { $('ans-link').style.borderColor = 'var(--warn)'; msg('That doesn’t look like a YouTube link.'); return; }
+  try {
+    await saveBeta(m, link);
+    $('ans-link').style.borderColor = 'var(--good)';
+    msg(link ? 'Saved to betas.json' : 'Removed from betas.json');
+    if (v) embed(v);
+  } catch (e) {
+    $('ans-link').style.borderColor = 'var(--warn)';
+    msg('Could not save to betas.json: ' + e.message + ' (is the page running through start.bat?)');
+  }
+};
+$('home').onclick = e => {
+  e.preventDefault(); loadToken++; stopTimer(); hideGhost(); closeAnswer();
+  phase = 'idle'; $('stage').classList.remove('show'); $('reel').classList.remove('show'); $('start').classList.remove('hidden');
+  $('viewer').src = 'about:blank';
+};
+
+/* ---------------- logbook ---------------- */
+// logbook.json in the BetaCups folder: one entry per boulder you opened, with your notes.
+let logbook = [];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function loadLogbook() {
+  if (WEB) { const l = store.get('betacups-logbook', []); logbook = Array.isArray(l) ? l : []; }
+  else try {
+    const r = await fetch('logbook.json', { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); logbook = Array.isArray(j.entries) ? j.entries : []; }
+  } catch {}
+  if (cur) { const e = logEntry(cur, false); if (e && !$('thoughts-text').value) $('thoughts-text').value = e.thoughts || ''; }
+  renderLogbook();
+}
+function logEntry(m, create = true) {
+  let e = logbook.find(x => x.uid === m.uid);
+  if (!e && create) {
+    const now = new Date().toISOString();
+    e = { uid: m.uid, name: m.name || '', label: niceName(m), firstVisited: now, lastVisited: now, visits: 0, revealed: false, thoughts: '', review: '' };
+    logbook.unshift(e);
+  }
+  if (e && m.name) { e.name = m.name; e.label = niceName(m); }
+  return e;
+}
+let logSaveT = null;
+function saveLogbook(now) {
+  clearTimeout(logSaveT);
+  const go = async () => {
+    logSaveT = null;
+    if (WEB) { store.set('betacups-logbook', logbook); return; }
+    const text = '{"entries": [\n' + logbook.map(e => '  ' + JSON.stringify(e)).join(',\n') + '\n]}\n';
+    try {
+      const r = await fetch('api/logbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
+      if (!r.ok) throw new Error('server error ' + r.status);
+    } catch (e) { status('Could not save logbook.json: ' + e.message); }
+  };
+  if (now) go(); else logSaveT = setTimeout(go, 600);
+  if ($('logbook').classList.contains('open')) renderLogbook();
+}
+window.addEventListener('beforeunload', () => { if (logSaveT) { clearTimeout(logSaveT); if (WEB) { store.set('betacups-logbook', logbook); return; } navigator.sendBeacon && navigator.sendBeacon('api/logbook', new Blob(['{"entries": ' + JSON.stringify(logbook) + '}'], { type: 'application/json' })); } });
+function logVisit(m) {
+  const e = logEntry(m);
+  e.visits = (e.visits || 0) + 1;
+  e.lastVisited = new Date().toISOString();
+  logbook.splice(logbook.indexOf(e), 1); logbook.unshift(e); // most recent first
+  saveLogbook();
+}
+const fmtDate = iso => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
+function renderLogbook() {
+  const q = $('log-search').value.trim().toLowerCase();
+  const list = q ? logbook.filter(e => [e.label, e.name, e.thoughts, e.review].join(' ').toLowerCase().includes(q)) : logbook;
+  const revealed = logbook.filter(e => e.revealed).length, noted = logbook.filter(e => e.review).length;
+  $('log-summary').textContent = logbook.length
+    ? `${logbook.length} boulder${logbook.length === 1 ? '' : 's'} visited · ${revealed} beta${revealed === 1 ? '' : 's'} checked · ${noted} with lessons`
+    : '';
+  if (!list.length) {
+    $('log-list').innerHTML = `<div class="log-empty">${logbook.length ? 'Nothing matches that search.' : 'No boulders yet. Spin one and it shows up here.'}</div>`;
+    return;
+  }
+  $('log-list').innerHTML = list.map(e => `
+    <div class="log-item">
+      <div class="t">${esc(e.label || e.name || e.uid)}</div>
+      <div class="d">${fmtDate(e.lastVisited)} · ${e.visits || 1} visit${(e.visits || 1) === 1 ? '' : 's'}${e.revealed ? ' · beta checked' : ''}${betas[e.uid] ? ' · timestamp saved' : ''}</div>
+      ${e.thoughts ? `<div class="n"><b>Your beta</b>${esc(e.thoughts)}</div>` : ''}
+      ${e.review ? `<div class="n"><b>What I learned</b>${esc(e.review)}</div>` : ''}
+      <button class="ctl" data-open="${esc(e.uid)}"><svg class="i"><use href="#i-next"/></svg>Open again</button>
+    </div>`).join('');
+}
+$('log-list').onclick = ev => {
+  const uid = ev.target.closest('[data-open]')?.dataset.open;
+  if (!uid) return;
+  const e = logbook.find(x => x.uid === uid);
+  const m = (archive && archive.find(x => x.uid === uid)) || { uid, name: (e && e.name) || '' };
+  spin(m);
+};
+$('log-search').oninput = renderLogbook;
+$('open-logbook').onclick = () => { $('settings').classList.remove('open'); renderLogbook(); $('logbook').classList.toggle('open'); };
+$('close-logbook').onclick = () => $('logbook').classList.remove('open');
+
+/* ---------------- thoughts + review ---------------- */
+function setThoughtsVisible(on) {
+  S.showThoughts = on; store.set('betacups-settings', S);
+  $('thoughts').classList.toggle('hidden', !on);
+  $('btn-thoughts').classList.toggle('on', on);
+}
+$('btn-thoughts').onclick = () => setThoughtsVisible(!S.showThoughts);
+$('thoughts-close').onclick = () => setThoughtsVisible(false);
+const noteInput = (field, mirror) => ev => {
+  if (!cur) return;
+  const e = logEntry(cur);
+  e[field] = ev.target.value;
+  if (mirror) $(mirror).value = ev.target.value;
+  saveLogbook();
+};
+$('thoughts-text').oninput = noteInput('thoughts', 'ans-thoughts');
+$('ans-thoughts').oninput = noteInput('thoughts', 'thoughts-text');
+$('ans-review').oninput = noteInput('review');
+
+/* ---------------- keyboard ---------------- */
+window.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (ghost.placing) { ghost.placing = false; $('place-hint').classList.remove('on'); }
+    else if ($('settings').classList.contains('open')) $('settings').classList.remove('open');
+    else if ($('logbook').classList.contains('open')) $('logbook').classList.remove('open');
+    else if (phase === 'answer') $('ans-back').click();
+    return;
+  }
+  if (k === ' ') {
+    e.preventDefault();
+    if (phase === 'idle') spin();
+    else if (phase === 'observe') {
+      if (S.minutes && remaining > 0) $('btn-timer').click(); else reveal();
+    } else if (phase === 'answer') spin();
+  }
+  else if (k === 'b' && phase === 'observe') reveal();
+  else if (k === 'n' && phase !== 'idle') spin();
+  else if (k === 'g' && phase !== 'idle') $('btn-ghost').click();
+  else if (k === 't' && phase !== 'idle') setThoughtsVisible(!S.showThoughts);
+  else if (k === 'r' && phase === 'observe') { resetTimer(); startTimer(); }
+});
+// Keep keyboard shortcuts working after clicking into the 3D viewer.
+window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === $('viewer')) window.focus(); }, 0));
+
+window.__betacups = { ghost, get api() { return api; }, get cur() { return cur; }, get betas() { return betas; }, findFinalsVideo, ytKey, findTimestamp, timestampFor, sameEvent, parseWorldCup, get archive() { return archive; }, get worldcup() { return worldcup; }, buildWcVideos, retimeWcVideos, get wcBuild() { return wcBuild; }, loadLog, get phase() { return phase; } }; // for debugging in devtools
+
+initSettings();
+renderSummary();
+loadBetas();
+loadLogbook();
+setThoughtsVisible(S.showThoughts);
+Promise.all([loadArchive(), loadWorldcup()]).then(syncWorldcup);
+loadConfig();
+setGhost(S.ghost);
+})();
+</script>
+</body>
+</html>
