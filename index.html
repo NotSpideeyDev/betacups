@@ -43,18 +43,18 @@
   .big-btn:hover { background: var(--accent-hover); }
   .big-btn:active { transform: scale(.98); }
   #start > :first-child { margin-top: auto; } #start > :last-child { margin-bottom: auto; } /* centered, but scrolls when taller than the screen */
-  .quick { width: min(560px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
-  .qrow { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-  .qlbl { font-size: 13px; font-weight: 500; color: var(--text-2); }
-  .quick input[type=number] { width: 84px; height: 32px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; }
-  .quick .two { color: var(--muted); font-size: 13px; }
-  .qtoggles { justify-content: flex-start; gap: 8px 20px; }
-  .quick .toggle { margin: 0; justify-content: flex-start; gap: 8px; font-size: 13px; color: var(--text-2); }
-  .quick .more { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; }
-  .quick .more:hover { color: var(--accent-hover); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; font-size: 13px; color: var(--muted); transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+  .chip:hover { border-color: var(--line-2); background: var(--panel-2); }
+  .chip.open { border-color: var(--accent); }
+  .chip b { color: var(--chalk); font-weight: 500; }
+  .chip-pop { display: none; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin-top: -12px; color: var(--text-2); font-size: 13px; }
+  .chip-pop.open { display: flex; }
+  .chip-pop input[type=number] { width: 84px; height: 32px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; }
   .hint { color: var(--muted); font-size: 13px; }
-  .credit { font-size: 12px; color: var(--muted); }
-  .credit a { color: var(--muted); }
+  footer { position: fixed; bottom: 8px; right: 16px; font-size: 12px; color: var(--muted); z-index: 3; }
+  footer a { color: var(--muted); }
+  #stage.show ~ footer, #start.hidden ~ footer { display: none; }
   @media (hover: none) { .hint { display: none; } }
 
   /* ---------- Reel (loading) ---------- */
@@ -177,9 +177,10 @@
     header .icon-btn { width: 36px; padding: 0; justify-content: center; }
     header .icon-btn .t { display: none; }
     #start { padding-top: 64px; gap: 20px; }
-    .big-btn { width: min(560px, 100%); padding: 16px; }
-    .quick { padding: 12px; }
-    .quick input[type=number] { font-size: 16px; } /* 16px stops iOS zooming in on focus */
+    #start { padding-bottom: 40px; }
+    .chip { padding: 8px 12px; } /* bigger tap targets */
+    .chip-pop input[type=number] { font-size: 16px; } /* 16px stops iOS zooming in on focus */
+    footer { left: 0; right: 0; text-align: center; }
     #status { display: none; }
     .ctl { padding: 0 8px; font-size: 13px; }
     .ctl kbd { display: none; }
@@ -232,20 +233,17 @@
   <h1>Find the<br><span>beta</span></h1>
   <p>A random boulder from the OnlineObservation 3D archive. Read it against the clock, plan your sequence, then see how it was climbed.</p>
   <button class="big-btn" id="spin">Spin a boulder</button>
-  <div class="quick" id="quick">
-    <div class="qrow"><span class="qlbl">Observation time</span><div class="seg" id="q-minutes"></div></div>
-    <div class="qrow local-only"><span class="qlbl">Boulders</span><div class="seg" id="q-pool"></div></div>
-    <div class="qrow"><span class="qlbl">Category</span><div class="seg" id="q-gender"></div></div>
-    <div class="qrow"><span class="qlbl">Years</span><div class="two"><input type="number" id="q-from" min="2017" inputmode="numeric" aria-label="From year"> <span>to</span> <input type="number" id="q-to" min="2017" inputmode="numeric" aria-label="To year"></div></div>
-    <div class="qrow qtoggles">
-      <label class="toggle"><input type="checkbox" id="q-ghost"> Ghost person</label>
-      <label class="toggle"><input type="checkbox" id="q-autostart"> Auto-start timer</label>
-      <label class="toggle"><input type="checkbox" id="q-hidename"> Hide comp name</label>
-    </div>
-    <button class="more" id="q-more">More settings</button>
+  <div class="chips" id="summary">
+    <button class="chip" data-pop="timer">Timer <b id="c-timer"></b></button>
+    <button class="chip" data-pop="ghost">Ghost <b id="c-ghost"></b></button>
+    <button class="chip" data-pop="pool"><b id="c-pool"></b></button>
+    <button class="chip" data-pop="years"><b id="c-years"></b></button>
   </div>
+  <div class="chip-pop" id="pop-timer"><div class="seg" id="q-minutes"></div></div>
+  <div class="chip-pop" id="pop-ghost"><div class="seg" id="q-ghost"></div><label class="two">Height <input type="number" id="q-height" min="1" max="2.3" step="0.01" inputmode="decimal"> m</label></div>
+  <div class="chip-pop" id="pop-pool"><div class="seg local-only" id="q-pool"></div><div class="seg" id="q-gender"></div></div>
+  <div class="chip-pop" id="pop-years"><div class="two"><input type="number" id="q-from" min="2017" inputmode="numeric" aria-label="From year"> <span>to</span> <input type="number" id="q-to" min="2017" inputmode="numeric" aria-label="To year"></div></div>
   <div class="hint"><kbd>Space</kbd> spin / start / reveal · <kbd>G</kbd> ghost · <kbd>N</kbd> next</div>
-  <div class="credit">3D scans from <a href="https://onlineobservation.com/" target="_blank" rel="noreferrer">OnlineObservation</a> via Sketchfab</div>
 </section>
 
 <div id="reel"><div class="reel-box">
@@ -369,6 +367,8 @@
   </div>
 </aside>
 
+<footer>3D scans from <a href="https://onlineobservation.com/" target="_blank" rel="noreferrer">OnlineObservation</a> via Sketchfab</footer>
+
 <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
 <script>
 (() => {
@@ -411,6 +411,7 @@ function seg(el, options, key) { SEGS.push([el, options, key]); drawSeg(el, opti
 function syncSettingsUI() {
   for (const a of SEGS) drawSeg(...a);
   for (const [el, key, prop] of BINDS) if (el !== document.activeElement) el[prop] = S[key];
+  renderSummary();
   const c = $('set-minutes-custom');
   if (c !== document.activeElement) c.value = MINUTES.some(([v]) => v === S.minutes) ? '' : S.minutes;
 }
@@ -423,16 +424,29 @@ function initSettings() {
     const el = $(id); el[prop] = S[key]; BINDS.push([el, key, prop]);
     el.addEventListener(prop === 'checked' ? 'change' : 'input', () => { S[key] = parse(el[prop]); save(); onSettingChanged(key); });
   };
+  seg($('q-ghost'), [[true, 'On'], [false, 'Off']], 'ghost');
   for (const p of ['set', 'q']) {
-    bind(p + '-autostart', 'autostart'); bind(p + '-ghost', 'ghost'); bind(p + '-hidename', 'hideName');
     bind(p + '-from', 'from', 'value', v => parseInt(v) || 2017);
     bind(p + '-to', 'to', 'value', v => parseInt(v) || new Date().getFullYear());
+    bind(p + '-height', 'ghostHeight', 'value', v => parseFloat(v) || 1.75);
   }
+  bind('set-autostart', 'autostart'); bind('set-ghost', 'ghost'); bind('set-hidename', 'hideName');
   bind('set-autoreveal', 'autoreveal'); bind('set-ytkey', 'ytKey', 'value', v => v.trim());
-  bind('set-height', 'ghostHeight', 'value', v => parseFloat(v) || 1.75);
   bind('set-wall', 'wallHeight', 'value', v => parseFloat(v) || 4.5);
   syncSettingsUI();
-  $('q-more').onclick = () => { $('logbook').classList.remove('open'); $('settings').classList.add('open'); };
+  // Start screen: each summary chip opens its own setting right below the chips.
+  $('summary').onclick = e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const pop = $('pop-' + c.dataset.pop), open = !pop.classList.contains('open');
+    document.querySelectorAll('.chip-pop.open, .chip.open').forEach(x => x.classList.remove('open'));
+    if (open) { pop.classList.add('open'); c.classList.add('open'); }
+  };
+}
+function renderSummary() {
+  $('c-timer').textContent = S.minutes ? `${S.minutes} min` : 'off';
+  $('c-ghost').textContent = S.ghost ? S.ghostHeight.toFixed(2) + ' m' : 'off';
+  $('c-pool').textContent = [S.pool === 'wc' ? 'World Cup' : 'Everything', S.gender !== 'any' ? (S.gender === 'men' ? 'Men' : 'Women') : ''].filter(Boolean).join(' · ');
+  $('c-years').textContent = `${S.from}–${S.to}`;
 }
 function onSettingChanged(key) {
   if (key === 'ghost') { setGhost(S.ghost); }
