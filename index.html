@@ -257,7 +257,7 @@
   <div class="chip-pop" id="pop-timer"><div class="seg" id="q-minutes"></div></div>
   <div class="chip-pop" id="pop-ghost"><div class="seg" id="q-ghost"></div><label class="two">Height <input type="number" id="q-height" min="1" max="2.3" step="0.01" inputmode="decimal"> m</label></div>
   <div class="chip-pop" id="pop-pool"><div class="seg local-only" id="q-pool"></div><div class="seg" id="q-gender"></div></div>
-  <div class="chip-pop" id="pop-years"><div class="two"><input type="number" id="q-from" min="2017" inputmode="numeric" aria-label="From year"> <span>to</span> <input type="number" id="q-to" min="2017" inputmode="numeric" aria-label="To year"></div></div>
+  <div class="chip-pop" id="pop-years"><div class="seg" id="q-years"></div></div>
   <div class="hint"><kbd>Space</kbd> spin / start / reveal · <kbd>G</kbd> ghost · <kbd>N</kbd> next</div>
 </section>
 
@@ -377,7 +377,7 @@
   </div>
   <div class="field">
     <span class="lbl">Years</span>
-    <div class="two"><input type="number" id="set-from" min="2017"> <span>to</span> <input type="number" id="set-to" min="2017"></div>
+    <div class="seg" id="set-years"></div>
   </div>
   <label class="toggle">Hide competition name until reveal <input type="checkbox" id="set-hidename"></label>
 
@@ -403,7 +403,7 @@ const ARCHIVE_START = new Date('2017-02-01T00:00:00Z');
 
 /* ---------------- settings ---------------- */
 const DEFAULTS = { minutes: 2, showThoughts: window.innerWidth > 760, autostart: true, autoreveal: false, ghost: true, ghostHeight: 1.75, wallHeight: 4.5,
-  pool: 'wc', gender: 'any', from: 2017, to: new Date().getFullYear(), hideName: false, ytKey: '' };
+  pool: 'wc', gender: 'any', skipYears: [], hideName: false, ytKey: '' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -415,6 +415,13 @@ if (WEB) document.documentElement.classList.add('web');
 const S = Object.assign({}, DEFAULTS, store.get('betacups-settings', {}));
 if (S.pool === 'comp') S.pool = 'wc'; // the old "Competition" category became "World Cup"
 if (WEB) S.pool = 'wc';
+const YEARS = []; for (let y = 2017; y <= new Date().getFullYear(); y++) YEARS.push(y);
+if (S.from != null || S.to != null) { // old from/to range became per-year toggles
+  const lo = Math.min(S.from ?? 2017, S.to ?? 9999), hi = Math.max(S.from ?? 2017, S.to ?? 9999);
+  S.skipYears = YEARS.filter(y => y < lo || y > hi); delete S.from; delete S.to; store.set('betacups-settings', S);
+}
+const yearOn = y => !S.skipYears.includes(y);
+const onYears = () => YEARS.filter(yearOn);
 if (!S.v2) { if (S.minutes === 4) S.minutes = 2; S.v2 = true; store.set('betacups-settings', S); } // default went from 4 to 2 min
 const save = () => { store.set('betacups-settings', S); syncSettingsUI(); };
 
@@ -432,8 +439,32 @@ function drawSeg(el, options, key) {
   }
 }
 function seg(el, options, key) { SEGS.push([el, options, key]); drawSeg(el, options, key); }
+// Year toggles: each year can be switched on or off; at least one stays on.
+function drawYears(el) {
+  el.innerHTML = '';
+  for (const y of YEARS) {
+    const b = document.createElement('button');
+    b.textContent = y; b.className = yearOn(y) ? 'sel' : ''; b.setAttribute('aria-pressed', yearOn(y));
+    b.onclick = () => {
+      if (yearOn(y)) { if (onYears().length > 1) S.skipYears = [...S.skipYears, y]; }
+      else S.skipYears = S.skipYears.filter(x => x !== y);
+      save(); onSettingChanged('years');
+    };
+    el.appendChild(b);
+  }
+}
+// "2017–2019, 2022, 2024–2026"
+function yearsLabel() {
+  const on = onYears(), out = [];
+  for (let i = 0; i < on.length;) {
+    let j = i; while (j + 1 < on.length && on[j + 1] === on[j] + 1) j++;
+    out.push(j > i ? `${on[i]}–${on[j]}` : `${on[i]}`); i = j + 1;
+  }
+  return out.join(', ');
+}
 function syncSettingsUI() {
   for (const a of SEGS) drawSeg(...a);
+  for (const id of ['set-years', 'q-years']) drawYears($(id));
   for (const [el, key, prop] of BINDS) if (el !== document.activeElement) el[prop] = S[key];
   renderSummary();
   const c = $('set-minutes-custom');
@@ -450,8 +481,6 @@ function initSettings() {
   };
   seg($('q-ghost'), [[true, 'On'], [false, 'Off']], 'ghost');
   for (const p of ['set', 'q']) {
-    bind(p + '-from', 'from', 'value', v => parseInt(v) || 2017);
-    bind(p + '-to', 'to', 'value', v => parseInt(v) || new Date().getFullYear());
     bind(p + '-height', 'ghostHeight', 'value', v => parseFloat(v) || 1.75);
   }
   bind('set-autostart', 'autostart'); bind('set-ghost', 'ghost'); bind('set-hidename', 'hideName');
@@ -470,7 +499,7 @@ function renderSummary() {
   $('c-timer').textContent = S.minutes ? `${S.minutes} min` : 'off';
   $('c-ghost').textContent = S.ghost ? S.ghostHeight.toFixed(2) + ' m' : 'off';
   $('c-pool').textContent = [S.pool === 'wc' ? 'World Cup' : 'Everything', S.gender !== 'any' ? (S.gender === 'men' ? 'Men' : 'Women') : ''].filter(Boolean).join(' · ');
-  $('c-years').textContent = `${S.from}–${S.to}`;
+  $('c-years').textContent = yearsLabel();
 }
 function onSettingChanged(key) {
   if (key === 'ghost') { setGhost(S.ghost); }
@@ -575,7 +604,7 @@ function wanted(m) {
   }
   if (S.gender === 'men' && g !== 'Men') return false;
   if (S.gender === 'women' && g !== 'Women') return false;
-  return y >= Math.min(S.from, S.to) && y <= Math.max(S.from, S.to);
+  return yearOn(y) && y >= YEARS[0];
 }
 function yearOf(m) { const y = (m.name || '').match(/\b(20[12]\d)\b/); return y ? +y[1] : new Date(m.publishedAt).getFullYear(); }
 
@@ -641,8 +670,9 @@ async function randomBoulder(onPeek) {
     return pool[Math.floor(Math.random() * pool.length)];
   }
   const now = new Date();
-  const lo = Math.max(ARCHIVE_START.getTime(), Date.UTC(Math.min(S.from, S.to), 0, 1));
-  const hi = Math.min(now.getTime(), Date.UTC(Math.max(S.from, S.to) + 1, 0, 1)) + 86400e3 * 120; // scans can be uploaded a bit later
+  const on = onYears();
+  const lo = Math.max(ARCHIVE_START.getTime(), Date.UTC(on[0], 0, 1));
+  const hi = Math.min(now.getTime(), Date.UTC(on[on.length - 1] + 1, 0, 1)) + 86400e3 * 120; // scans can be uploaded a bit later
   const randomDate = () => new Date(lo + Math.random() * (Math.min(hi, now.getTime() + 86400e3) - lo));
   // Each archive request is slow (~3 s), so ask for 3 random points in time at once.
   for (let round = 0; round < 4; round++) {
@@ -657,7 +687,7 @@ async function randomBoulder(onPeek) {
 
 // The next boulder is looked up in the background, so Next doesn't have to wait for the archive.
 let prefetch = null;
-const filterSig = () => JSON.stringify([S.pool, S.gender, S.from, S.to]);
+const filterSig = () => JSON.stringify([S.pool, S.gender, S.skipYears]);
 function startPrefetch() { prefetch = { sig: filterSig(), p: randomBoulder().catch(() => null) }; }
 async function takePrefetched() {
   const pf = prefetch; prefetch = null;
