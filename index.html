@@ -197,7 +197,6 @@
     .chip-pop input[type=number] { font-size: 16px; } /* 16px stops iOS zooming in on focus */
     footer { left: 0; right: 0; text-align: center; }
     #status { display: none; }
-    #answer { padding-left: 0; padding-right: 0; }
     .ans-wrap > :not(.video) { margin-left: 12px; margin-right: 12px; }
     .video { border-radius: 0; }
     .ctl { padding: 0 8px; font-size: 13px; }
@@ -213,7 +212,7 @@
     #controls .ctl .short { display: inline; }
     #thoughts { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); height: 34vh; }
     #thoughts textarea, .notes textarea, .row input { font-size: 16px; }
-    #answer { padding: 60px 12px calc(12px + env(safe-area-inset-bottom)); }
+    #answer { padding: 60px 0 calc(12px + env(safe-area-inset-bottom)); }
     .row input { min-width: 0; }
     .results button { flex-basis: 160px; }
     #settings, #logbook { padding: 16px; }
