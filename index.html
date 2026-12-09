@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BetaCups</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--chalk); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
-  button { font: inherit; cursor: pointer; }
+  button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   kbd { font: 500 11px var(--mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
@@ -34,7 +34,7 @@
   .icon-btn.sq { width: 36px; padding: 0; justify-content: center; }
 
   /* ---------- Start screen ---------- */
-  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; padding: 16px; transition: opacity .3s var(--ease); z-index: 5; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; padding: 72px 16px 16px; overflow-y: auto; transition: opacity .3s var(--ease); z-index: 5; }
   #start.hidden { opacity: 0; pointer-events: none; }
   #start h1 { font-family: 'Archivo Black', sans-serif; font-weight: 400; font-size: clamp(40px, 9vw, 104px); line-height: .92; margin: 0; letter-spacing: -.01em; }
   #start h1 span { color: var(--accent); }
@@ -42,13 +42,23 @@
   .big-btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; padding: 16px 48px; font-weight: 600; font-size: 20px; transition: background-color .15s var(--ease), transform .1s var(--ease); }
   .big-btn:hover { background: var(--accent-hover); }
   .big-btn:active { transform: scale(.98); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
-  .chip b { color: var(--chalk); font-weight: 500; }
+  #start > :first-child { margin-top: auto; } #start > :last-child { margin-bottom: auto; } /* centered, but scrolls when taller than the screen */
+  .quick { width: min(560px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  .qrow { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+  .qlbl { font-size: 13px; font-weight: 500; color: var(--text-2); }
+  .quick input[type=number] { width: 84px; height: 32px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; }
+  .quick .two { color: var(--muted); font-size: 13px; }
+  .qtoggles { justify-content: flex-start; gap: 8px 20px; }
+  .quick .toggle { margin: 0; justify-content: flex-start; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .quick .more { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; }
+  .quick .more:hover { color: var(--accent-hover); }
   .hint { color: var(--muted); font-size: 13px; }
+  .credit { font-size: 12px; color: var(--muted); }
+  .credit a { color: var(--muted); }
+  @media (hover: none) { .hint { display: none; } }
 
   /* ---------- Reel (loading) ---------- */
-  #reel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
+  #reel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
   #reel.show { opacity: 1; }
   .reel-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px 32px; min-width: min(560px, 90vw); text-align: center; }
   .reel-window { height: 52px; overflow: hidden; position: relative; }
@@ -56,7 +66,7 @@
   .reel-sub { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 20px; }
 
   /* ---------- Stage ---------- */
-  #stage { position: absolute; inset: 0; opacity: 0; transition: opacity .4s var(--ease); }
+  #stage { position: fixed; inset: 0; opacity: 0; transition: opacity .4s var(--ease); }
   #stage.show { opacity: 1; }
   /* The iframe is taller than the stage so Sketchfab's title bar (which names the comp) and footer icons are cropped out. */
   #stage { overflow: hidden; }
@@ -94,7 +104,7 @@
   #status { position: absolute; left: 16px; bottom: 24px; z-index: 30; color: var(--muted); font-size: 12px; max-width: 30vw; }
 
   /* ---------- Answer panel ---------- */
-  #answer { position: absolute; inset: 0; z-index: 35; background: rgba(13,14,16,.94); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 72px 16px 16px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+  #answer { position: fixed; inset: 0; z-index: 35; background: rgba(13,14,16,.94); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 72px 16px 16px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .25s var(--ease), transform .25s var(--ease); }
   #answer.show { opacity: 1; pointer-events: auto; transform: none; }
   .ans-wrap { width: min(1100px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 16px; }
   .ans-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -161,14 +171,32 @@
   .web .local-only, html:not(.web) .web-only { display: none !important; }
   .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mb8 { margin-bottom: 8px; }
 
-  footer { position: fixed; bottom: 8px; right: 16px; font-size: 12px; color: var(--muted); z-index: 3; }
-  footer a { color: var(--muted); }
-  #stage.show ~ footer { display: none; }
 
   @media (max-width: 640px) {
+    header { height: 52px; padding: 0 12px; }
+    header .icon-btn { width: 36px; padding: 0; justify-content: center; }
+    header .icon-btn .t { display: none; }
+    #start { padding-top: 64px; gap: 20px; }
+    .big-btn { width: min(560px, 100%); padding: 16px; }
+    .quick { padding: 12px; }
+    .quick input[type=number] { font-size: 16px; } /* 16px stops iOS zooming in on focus */
     #status { display: none; }
     .ctl { padding: 0 8px; font-size: 13px; }
     .ctl kbd { display: none; }
+    #title-card { top: 56px; left: 8px; right: 8px; transform: none; }
+    #title-card .name { max-width: 100%; font-size: 13px; padding: 6px 10px; }
+    #timer { top: 96px; font-size: 44px; }
+    /* One row of icon-over-label buttons, thumb-sized, above the home indicator. */
+    #controls { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(8px + env(safe-area-inset-bottom)); flex-wrap: nowrap; }
+    #controls .ctl { flex: 1 1 0; min-width: 0; height: 52px; flex-direction: column; justify-content: center; gap: 4px; padding: 0 4px; font-size: 11px; white-space: nowrap; }
+    #controls .ctl .i { width: 18px; height: 18px; }
+    #controls .ctl .long { display: none; }
+    #thoughts { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); height: 34vh; }
+    #thoughts textarea, .notes textarea, .row input { font-size: 16px; }
+    #answer { padding: 60px 12px calc(12px + env(safe-area-inset-bottom)); }
+    .row input { min-width: 0; }
+    .results button { flex-basis: 160px; }
+    #settings, #logbook { padding: 16px; }
   }
 </style>
 </head>
@@ -195,8 +223,8 @@
 <header>
   <a class="logo" href="#" id="home">Beta<span>Cups</span></a>
   <div class="row">
-    <button class="icon-btn" id="open-logbook"><svg class="i"><use href="#i-book"/></svg>Logbook</button>
-    <button class="icon-btn" id="open-settings"><svg class="i"><use href="#i-settings"/></svg>Settings</button>
+    <button class="icon-btn" id="open-logbook"><svg class="i"><use href="#i-book"/></svg><span class="t">Logbook</span></button>
+    <button class="icon-btn" id="open-settings"><svg class="i"><use href="#i-settings"/></svg><span class="t">Settings</span></button>
   </div>
 </header>
 
@@ -204,8 +232,20 @@
   <h1>Find the<br><span>beta</span></h1>
   <p>A random boulder from the OnlineObservation 3D archive. Read it against the clock, plan your sequence, then see how it was climbed.</p>
   <button class="big-btn" id="spin">Spin a boulder</button>
-  <div class="chips" id="summary"></div>
+  <div class="quick" id="quick">
+    <div class="qrow"><span class="qlbl">Observation time</span><div class="seg" id="q-minutes"></div></div>
+    <div class="qrow local-only"><span class="qlbl">Boulders</span><div class="seg" id="q-pool"></div></div>
+    <div class="qrow"><span class="qlbl">Category</span><div class="seg" id="q-gender"></div></div>
+    <div class="qrow"><span class="qlbl">Years</span><div class="two"><input type="number" id="q-from" min="2017" inputmode="numeric" aria-label="From year"> <span>to</span> <input type="number" id="q-to" min="2017" inputmode="numeric" aria-label="To year"></div></div>
+    <div class="qrow qtoggles">
+      <label class="toggle"><input type="checkbox" id="q-ghost"> Ghost person</label>
+      <label class="toggle"><input type="checkbox" id="q-autostart"> Auto-start timer</label>
+      <label class="toggle"><input type="checkbox" id="q-hidename"> Hide comp name</label>
+    </div>
+    <button class="more" id="q-more">More settings</button>
+  </div>
   <div class="hint"><kbd>Space</kbd> spin / start / reveal · <kbd>G</kbd> ghost · <kbd>N</kbd> next</div>
+  <div class="credit">3D scans from <a href="https://onlineobservation.com/" target="_blank" rel="noreferrer">OnlineObservation</a> via Sketchfab</div>
 </section>
 
 <div id="reel"><div class="reel-box">
@@ -229,7 +269,7 @@
       </g>
     </svg>
   </div></div>
-  <div id="place-hint"><div>Click where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
+  <div id="place-hint"><div>Tap where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
   <div id="title-card"><span class="name" id="title-name"></span></div>
   <div id="timer"></div>
   <div id="status"></div>
@@ -241,9 +281,9 @@
   <div id="controls">
     <button class="ctl" id="btn-timer"><svg class="i"><use href="#i-play"/></svg>Start <kbd>Space</kbd></button>
     <button class="ctl" id="btn-ghost"><svg class="i"><use href="#i-user"/></svg>Ghost <kbd>G</kbd></button>
-    <button class="ctl" id="btn-place"><svg class="i"><use href="#i-pin"/></svg>Move ghost</button>
+    <button class="ctl" id="btn-place"><svg class="i"><use href="#i-pin"/></svg><span>Move<span class="long"> ghost</span></span></button>
     <button class="ctl" id="btn-thoughts"><svg class="i"><use href="#i-pen"/></svg>Thoughts <kbd>T</kbd></button>
-    <button class="ctl primary" id="btn-reveal"><svg class="i"><use href="#i-eye"/></svg>Reveal beta <kbd>B</kbd></button>
+    <button class="ctl primary" id="btn-reveal"><svg class="i"><use href="#i-eye"/></svg><span>Reveal<span class="long"> beta</span></span> <kbd>B</kbd></button>
     <button class="ctl" id="btn-next"><svg class="i"><use href="#i-next"/></svg>Next <kbd>N</kbd></button>
   </div>
 </section>
@@ -329,8 +369,6 @@
   </div>
 </aside>
 
-<footer>3D scans from <a href="https://onlineobservation.com/" target="_blank" rel="noreferrer">OnlineObservation</a> via Sketchfab</footer>
-
 <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
 <script>
 (() => {
@@ -354,42 +392,47 @@ const S = Object.assign({}, DEFAULTS, store.get('betacups-settings', {}));
 if (S.pool === 'comp') S.pool = 'wc'; // the old "Competition" category became "World Cup"
 if (WEB) S.pool = 'wc';
 if (!S.v2) { if (S.minutes === 4) S.minutes = 2; S.v2 = true; store.set('betacups-settings', S); } // default went from 4 to 2 min
-const save = () => { store.set('betacups-settings', S); renderSummary(); };
+const save = () => { store.set('betacups-settings', S); syncSettingsUI(); };
 
-function seg(el, options, key, after) {
+// The same settings appear twice (drawer + start screen); every control is registered here and redrawn from S on change.
+const SEGS = [], BINDS = [];
+const MINUTES = [[0, 'Off'], [1, '1 min'], [2, '2 min'], [4, '4 min'], [5, '5 min']];
+function drawSeg(el, options, key) {
   el.innerHTML = '';
   for (const [val, label] of options) {
     const b = document.createElement('button');
     b.textContent = label;
     b.className = S[key] === val ? 'sel' : '';
-    b.onclick = () => { S[key] = val; save(); seg(el, options, key, after); after && after(); };
+    b.onclick = () => { S[key] = val; save(); onSettingChanged(key); };
     el.appendChild(b);
   }
 }
+function seg(el, options, key) { SEGS.push([el, options, key]); drawSeg(el, options, key); }
+function syncSettingsUI() {
+  for (const a of SEGS) drawSeg(...a);
+  for (const [el, key, prop] of BINDS) if (el !== document.activeElement) el[prop] = S[key];
+  const c = $('set-minutes-custom');
+  if (c !== document.activeElement) c.value = MINUTES.some(([v]) => v === S.minutes) ? '' : S.minutes;
+}
 function initSettings() {
-  seg($('set-minutes'), [[0, 'Off'], [1, '1 min'], [2, '2 min'], [4, '4 min'], [5, '5 min']], 'minutes', () => { $('set-minutes-custom').value = ''; });
-  $('set-minutes-custom').value = [0, 1, 2, 4, 5].includes(S.minutes) ? '' : S.minutes;
-  $('set-minutes-custom').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.minutes = v; save(); seg($('set-minutes'), [[0, 'Off'], [1, '1 min'], [2, '2 min'], [4, '4 min'], [5, '5 min']], 'minutes'); } };
-  seg($('set-pool'), [['wc', 'World Cup'], ['all', 'Everything']], 'pool');
-  seg($('set-gender'), [['any', 'Any'], ['men', 'Men'], ['women', 'Women']], 'gender');
+  seg($('set-minutes'), MINUTES, 'minutes'); seg($('q-minutes'), MINUTES, 'minutes');
+  $('set-minutes-custom').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.minutes = v; save(); onSettingChanged('minutes'); } };
+  for (const id of ['set-pool', 'q-pool']) seg($(id), [['wc', 'World Cup'], ['all', 'Everything']], 'pool');
+  for (const id of ['set-gender', 'q-gender']) seg($(id), [['any', 'Any'], ['men', 'Men'], ['women', 'Women']], 'gender');
   const bind = (id, key, prop = 'checked', parse = v => v) => {
-    const el = $(id); el[prop] = S[key];
+    const el = $(id); el[prop] = S[key]; BINDS.push([el, key, prop]);
     el.addEventListener(prop === 'checked' ? 'change' : 'input', () => { S[key] = parse(el[prop]); save(); onSettingChanged(key); });
   };
-  bind('set-autostart', 'autostart'); bind('set-autoreveal', 'autoreveal'); bind('set-ghost', 'ghost');
-  bind('set-hidename', 'hideName'); bind('set-ytkey', 'ytKey', 'value', v => v.trim());
+  for (const p of ['set', 'q']) {
+    bind(p + '-autostart', 'autostart'); bind(p + '-ghost', 'ghost'); bind(p + '-hidename', 'hideName');
+    bind(p + '-from', 'from', 'value', v => parseInt(v) || 2017);
+    bind(p + '-to', 'to', 'value', v => parseInt(v) || new Date().getFullYear());
+  }
+  bind('set-autoreveal', 'autoreveal'); bind('set-ytkey', 'ytKey', 'value', v => v.trim());
   bind('set-height', 'ghostHeight', 'value', v => parseFloat(v) || 1.75);
   bind('set-wall', 'wallHeight', 'value', v => parseFloat(v) || 4.5);
-  bind('set-from', 'from', 'value', v => parseInt(v) || 2017);
-  bind('set-to', 'to', 'value', v => parseInt(v) || new Date().getFullYear());
-}
-function renderSummary() {
-  const m = S.minutes ? `${S.minutes} min` : 'off';
-  $('summary').innerHTML = [
-    `Timer <b>${m}</b>`, `Ghost <b>${S.ghost ? S.ghostHeight.toFixed(2) + ' m' : 'off'}</b>`,
-    S.pool === 'wc' ? '<b>World Cup</b> boulders' : '<b>Everything</b>',
-    S.gender !== 'any' ? `<b>${S.gender === 'men' ? 'Men' : 'Women'}</b>` : '', `<b>${S.from}–${S.to}</b>`,
-  ].filter(Boolean).map(t => `<span class="chip">${t}</span>`).join('');
+  syncSettingsUI();
+  $('q-more').onclick = () => { $('logbook').classList.remove('open'); $('settings').classList.add('open'); };
 }
 function onSettingChanged(key) {
   if (key === 'ghost') { setGhost(S.ghost); }
@@ -685,7 +728,7 @@ function loadModel(m) {
     error() {
       if (token !== loadToken) return;
       $('reel-sub').textContent = 'Could not load this model, trying another…';
-      phase = 'idle'; setTimeout(spin, 1200);
+      phase = 'idle'; setTimeout(() => spin(), 1200);
     },
   });
 }
@@ -846,7 +889,7 @@ function setGhost(on) {
   hideGhost();
   if (on && ghost.base) { ghost.fov = null; ghost.raf = requestAnimationFrame(ghostFrame); }
 }
-$('btn-ghost').onclick = () => { S.ghost = !ghost.on; $('set-ghost').checked = S.ghost; save(); setGhost(S.ghost); };
+$('btn-ghost').onclick = () => { S.ghost = !ghost.on; save(); setGhost(S.ghost); };
 $('btn-place').onclick = () => { ghost.placing = true; $('place-hint').classList.add('on'); };
 $('place-hint').onclick = e => {
   const r = $('viewer').getBoundingClientRect();
@@ -1437,9 +1480,10 @@ $('set-findreplays').onclick = async () => {
 function closeAnswer() { $('answer').classList.remove('show'); clearVideo(); }
 $('btn-reveal').onclick = reveal;
 $('ans-back').onclick = () => { closeAnswer(); phase = 'observe'; };
-$('ans-next').onclick = spin;
-$('btn-next').onclick = spin;
-$('spin').onclick = spin;
+// Wrapped so the click event isn't taken for a boulder to open (that loaded nothing, showed an error, then retried).
+$('ans-next').onclick = () => spin();
+$('btn-next').onclick = () => spin();
+$('spin').onclick = () => spin();
 $('ans-save').onclick = async () => {
   if (!cur) return;
   const m = cur, link = $('ans-link').value.trim();
@@ -1589,7 +1633,6 @@ window.addEventListener('blur', () => setTimeout(() => { if (document.activeElem
 window.__betacups = { ghost, get api() { return api; }, get cur() { return cur; }, get betas() { return betas; }, findFinalsVideo, ytKey, findTimestamp, timestampFor, sameEvent, parseWorldCup, get archive() { return archive; }, get worldcup() { return worldcup; }, buildWcVideos, retimeWcVideos, get wcBuild() { return wcBuild; }, loadLog, get phase() { return phase; } }; // for debugging in devtools
 
 initSettings();
-renderSummary();
 loadBetas();
 loadLogbook();
 setThoughtsVisible(S.showThoughts);
