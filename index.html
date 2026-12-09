@@ -77,6 +77,18 @@
   #ghost .tag { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); background: rgba(17,18,20,.86); color: var(--chalk); font: 500 11px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
   #place-hint { position: absolute; inset: 0; cursor: crosshair; display: none; z-index: 4; }
   #place-hint.on { display: block; }
+  /* Fly mode: an overlay over the viewer takes mouse/touch input and steers the camera itself. */
+  #fly-layer { position: absolute; inset: 0; z-index: 4; display: none; cursor: crosshair; touch-action: none; }
+  #fly-layer.on { display: block; }
+  #fly-layer.locked { cursor: none; }
+  #fly-hint { position: absolute; top: 150px; left: 50%; transform: translateX(-50%); background: rgba(17,18,20,.9); border: 1px solid var(--line); color: var(--chalk); padding: 8px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; transition: opacity .3s var(--ease); pointer-events: none; }
+  #fly-layer.locked #fly-hint { opacity: 0; }
+  #fly-cross { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1.5px solid rgba(236,238,241,.7); pointer-events: none; }
+  #fly-pad { position: absolute; left: 12px; bottom: 96px; display: none; grid-template-columns: repeat(3, 48px); gap: 6px; }
+  #fly-pad button { height: 48px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(17,18,20,.7); color: var(--chalk); font-size: 13px; font-weight: 500; user-select: none; -webkit-user-select: none; }
+  @media (hover: hover) { .web-touch { display: none; } }
+  #fly-pad button:active { background: var(--panel-3); }
+  @media (hover: none) { #fly-pad { display: grid; } .fly-keys { display: none; } }
   #place-hint div { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); background: rgba(17,18,20,.9); border: 1px solid var(--line); color: var(--chalk); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 
   #title-card { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; text-align: center; pointer-events: none; }
@@ -89,7 +101,7 @@
   /* While the scan loads, only "Next" is available; the timer, ghost and reveal wait for the model. */
   #stage.loading #controls .ctl:not(#btn-next) { display: none !important; }
 
-  #controls { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: rgba(17,18,20,.86); border: 1px solid var(--line); padding: 4px; border-radius: 14px; backdrop-filter: blur(6px); max-width: calc(100vw - 32px); }
+  #controls { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: rgba(17,18,20,.86); border: 1px solid var(--line); padding: 4px; border-radius: 14px; backdrop-filter: blur(6px); width: max-content; max-width: calc(100vw - 32px); }
   .ctl { height: 36px; background: var(--panel-2); color: var(--chalk); border: 1px solid transparent; border-radius: 10px; padding: 0 12px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
   .ctl:hover { background: var(--panel-3); }
   .ctl:active { transform: scale(.98); }
@@ -100,6 +112,7 @@
   .ctl.primary:hover { background: var(--accent-hover); }
   .ctl.primary .i { color: inherit; }
   .ctl:disabled { opacity: .45; cursor: default; }
+  .ctl .short { display: none; }
   .ctl kbd { color: inherit; opacity: .65; border-color: currentColor; }
   #status { position: absolute; left: 16px; bottom: 24px; z-index: 30; color: var(--muted); font-size: 12px; max-width: 30vw; }
 
@@ -188,10 +201,11 @@
     #title-card .name { max-width: 100%; font-size: 13px; padding: 6px 10px; }
     #timer { top: 96px; font-size: 44px; }
     /* One row of icon-over-label buttons, thumb-sized, above the home indicator. */
-    #controls { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(8px + env(safe-area-inset-bottom)); flex-wrap: nowrap; }
+    #controls { left: 8px; right: 8px; transform: none; width: auto; max-width: none; bottom: calc(8px + env(safe-area-inset-bottom)); flex-wrap: nowrap; }
     #controls .ctl { flex: 1 1 0; min-width: 0; height: 52px; flex-direction: column; justify-content: center; gap: 4px; padding: 0 4px; font-size: 11px; white-space: nowrap; }
     #controls .ctl .i { width: 18px; height: 18px; }
     #controls .ctl .long { display: none; }
+    #controls .ctl .short { display: inline; }
     #thoughts { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); height: 34vh; }
     #thoughts textarea, .notes textarea, .row input { font-size: 16px; }
     #answer { padding: 60px 12px calc(12px + env(safe-area-inset-bottom)); }
@@ -216,6 +230,7 @@
   <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/></symbol>
@@ -267,6 +282,14 @@
       </g>
     </svg>
   </div></div>
+  <div id="fly-layer">
+    <div id="fly-cross"></div>
+    <div id="fly-hint"><span class="fly-keys">Click to look with the mouse · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · <kbd>F</kbd> exit</span><span class="web-touch">Drag to look · hold the pad to move</span></div>
+    <div id="fly-pad">
+      <button data-k="e">Up</button><button data-k="w">▲</button><button data-k="q">Down</button>
+      <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+    </div>
+  </div>
   <div id="place-hint"><div>Tap where the ghost should stand · <kbd>Esc</kbd> cancel</div></div>
   <div id="title-card"><span class="name" id="title-name"></span></div>
   <div id="timer"></div>
@@ -280,7 +303,8 @@
     <button class="ctl" id="btn-timer"><svg class="i"><use href="#i-play"/></svg>Start <kbd>Space</kbd></button>
     <button class="ctl" id="btn-ghost"><svg class="i"><use href="#i-user"/></svg>Ghost <kbd>G</kbd></button>
     <button class="ctl" id="btn-place"><svg class="i"><use href="#i-pin"/></svg><span>Move<span class="long"> ghost</span></span></button>
-    <button class="ctl" id="btn-thoughts"><svg class="i"><use href="#i-pen"/></svg>Thoughts <kbd>T</kbd></button>
+    <button class="ctl" id="btn-thoughts"><svg class="i"><use href="#i-pen"/></svg><span><span class="long">Thoughts</span><span class="short">Notes</span></span> <kbd>T</kbd></button>
+    <button class="ctl" id="btn-fly"><svg class="i"><use href="#i-move"/></svg>Fly <kbd>F</kbd></button>
     <button class="ctl primary" id="btn-reveal"><svg class="i"><use href="#i-eye"/></svg><span>Reveal<span class="long"> beta</span></span> <kbd>B</kbd></button>
     <button class="ctl" id="btn-next"><svg class="i"><use href="#i-next"/></svg>Next <kbd>N</kbd></button>
   </div>
@@ -650,6 +674,7 @@ const displayName = m => S.hideName && phase !== 'answer' ? 'Mystery boulder' : 
 const status = t => { $('status').textContent = t || ''; };
 
 function unloadModel() {
+  stopFly();
   loadToken++; api = null; client = null;
   ghost.base = null; ghost.span = null; hideGhost();
   stopTimer();
@@ -916,6 +941,79 @@ $('place-hint').onclick = e => {
   });
 };
 
+/* ---------------- fly mode ----------------
+   First-person camera: mouse (pointer lock) or touch drag to look, WASD to move, E/Q up/down, Shift faster.
+   The viewer's z axis is up. Speed is in metres per second, using the same wall-height scale as the ghost. */
+const fly = { on: false, keys: new Set(), yaw: 0, pitch: 0, pos: null, raf: 0, last: 0, busy: false, dirty: false, drag: null };
+const FLY_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e']);
+async function startFly() {
+  if (fly.on || !api || phase !== 'observe') return;
+  const cam = await call('getCameraLookAt'); if (!cam || !api) return;
+  const d = cam.target.map((v, i) => v - cam.position[i]);
+  fly.pos = cam.position.slice();
+  fly.yaw = Math.atan2(d[1], d[0]); fly.pitch = Math.atan2(d[2], Math.hypot(d[0], d[1]));
+  fly.camDist = Math.hypot(...d) || 1;
+  fly.on = true; fly.keys.clear(); fly.dirty = false; fly.last = performance.now();
+  $('fly-layer').classList.add('on'); $('btn-fly').classList.add('on');
+  fly.raf = requestAnimationFrame(flyFrame);
+}
+function stopFly() {
+  if (!fly.on) return;
+  fly.on = false; fly.keys.clear(); cancelAnimationFrame(fly.raf);
+  if (document.pointerLockElement === $('fly-layer')) document.exitPointerLock();
+  $('fly-layer').classList.remove('on', 'locked'); $('btn-fly').classList.remove('on');
+}
+const flyDir = () => { const c = Math.cos(fly.pitch); return [Math.cos(fly.yaw) * c, Math.sin(fly.yaw) * c, Math.sin(fly.pitch)]; };
+function flyFrame(t) {
+  if (!fly.on) return;
+  fly.raf = requestAnimationFrame(flyFrame);
+  const dt = Math.min(.1, (t - fly.last) / 1000); fly.last = t;
+  const k = fly.keys, upm = unitsPerM() || fly.camDist / 4;
+  const v = (fly.fast ? 6 : 2) * upm * dt, f = flyDir(), rt = [Math.sin(fly.yaw), -Math.cos(fly.yaw), 0];
+  const mv = [0, 0, 0], add = (a, s) => a.forEach((x, i) => mv[i] += x * s);
+  if (k.has('w')) add(f, 1); if (k.has('s')) add(f, -1);
+  if (k.has('d')) add(rt, 1); if (k.has('a')) add(rt, -1);
+  if (k.has('e')) mv[2] += 1; if (k.has('q')) mv[2] -= 1;
+  const len = Math.hypot(...mv);
+  if (len) { fly.pos = fly.pos.map((p, i) => p + mv[i] / len * v); fly.dirty = true; }
+  if (!fly.dirty || fly.busy || !api) return;
+  fly.dirty = false; fly.busy = true;
+  // Target a little ahead, so leaving fly mode orbits around what you're looking at.
+  const target = fly.pos.map((p, i) => p + f[i] * upm * 1.5);
+  call('setCameraLookAt', fly.pos, target, 0).then(() => { fly.busy = false; });
+}
+function flyLook(dx, dy, s) {
+  fly.yaw -= dx * s; fly.pitch = Math.max(-1.55, Math.min(1.55, fly.pitch - dy * s)); fly.dirty = true;
+}
+const flyLayer = $('fly-layer');
+flyLayer.addEventListener('pointerdown', e => {
+  if (e.target.closest('#fly-pad')) return;
+  if (e.pointerType === 'mouse' && flyLayer.requestPointerLock) { try { flyLayer.requestPointerLock(); } catch {} return; }
+  fly.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; flyLayer.setPointerCapture(e.pointerId);
+});
+flyLayer.addEventListener('pointermove', e => {
+  if (document.pointerLockElement === flyLayer) return flyLook(e.movementX, e.movementY, .0025);
+  if (fly.drag && fly.drag.id === e.pointerId) { flyLook(e.clientX - fly.drag.x, e.clientY - fly.drag.y, .005); fly.drag.x = e.clientX; fly.drag.y = e.clientY; }
+});
+const endDrag = e => { if (fly.drag && fly.drag.id === e.pointerId) fly.drag = null; };
+flyLayer.addEventListener('pointerup', endDrag); flyLayer.addEventListener('pointercancel', endDrag);
+document.addEventListener('pointerlockchange', () => flyLayer.classList.toggle('locked', document.pointerLockElement === flyLayer));
+for (const b of document.querySelectorAll('#fly-pad button')) {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); fly.keys.add(k); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => fly.keys.delete(k));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+window.addEventListener('keydown', e => {
+  if (!fly.on || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  fly.fast = e.shiftKey;
+  const k = e.key.toLowerCase();
+  if (FLY_KEYS.has(k)) { fly.keys.add(k); e.preventDefault(); }
+}, true);
+window.addEventListener('keyup', e => { fly.fast = e.shiftKey; fly.keys.delete(e.key.toLowerCase()); });
+window.addEventListener('blur', () => fly.keys.clear());
+$('btn-fly').onclick = () => fly.on ? stopFly() : startFly();
+
 /* ---------------- answer ---------------- */
 // Saved beta videos live in betas.json in the BetaCups folder, written by serve.ps1.
 const betaKey = uid => 'betacups-beta:' + uid; // old localStorage location, migrated on load
@@ -1039,6 +1137,7 @@ function searchQuery(m) {
 async function reveal() {
   if (!cur || (phase !== 'observe' && phase !== 'answer')) return;
   phase = 'answer';
+  stopFly();
   stopTimer();
   const m = cur;
   $('title-name').textContent = niceName(m);
@@ -1515,7 +1614,7 @@ $('ans-save').onclick = async () => {
   }
 };
 $('home').onclick = e => {
-  e.preventDefault(); loadToken++; stopTimer(); hideGhost(); closeAnswer();
+  e.preventDefault(); loadToken++; stopTimer(); stopFly(); hideGhost(); closeAnswer();
   phase = 'idle'; $('stage').classList.remove('show'); $('reel').classList.remove('show'); $('start').classList.remove('hidden');
   $('viewer').src = 'about:blank';
 };
@@ -1622,7 +1721,8 @@ window.addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') {
-    if (ghost.placing) { ghost.placing = false; $('place-hint').classList.remove('on'); }
+    if (fly.on) stopFly();
+    else if (ghost.placing) { ghost.placing = false; $('place-hint').classList.remove('on'); }
     else if ($('settings').classList.contains('open')) $('settings').classList.remove('open');
     else if ($('logbook').classList.contains('open')) $('logbook').classList.remove('open');
     else if (phase === 'answer') $('ans-back').click();
@@ -1639,6 +1739,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'n' && phase !== 'idle') spin();
   else if (k === 'g' && phase !== 'idle') $('btn-ghost').click();
   else if (k === 't' && phase !== 'idle') setThoughtsVisible(!S.showThoughts);
+  else if (k === 'f' && phase === 'observe') $('btn-fly').click();
   else if (k === 'r' && phase === 'observe') { resetTimer(); startTimer(); }
 });
 // Keep keyboard shortcuts working after clicking into the 3D viewer.
