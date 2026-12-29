@@ -11,7 +11,7 @@ Train your route reading on real World Cup boulders. BetaCups picks a random IFS
 
 ## Play online
 
-Open the GitHub Pages link of this repository. Your logbook, notes and saved timestamps stay in your own browser.
+Open the GitHub Pages link of this repository. Your logbook, notes and saved timestamps stay in your own browser. With an account (**Sign in**, top right) your logbook and notes follow you to every device; saved timestamps don't.
 
 ## Run it locally (Windows)
 
@@ -19,6 +19,15 @@ Open the GitHub Pages link of this repository. Your logbook, notes and saved tim
 2. Optional: copy `config.example.json` to `config.json` and add a YouTube Data API key. With a key, boulders without a stored replay are searched on YouTube.
 
 The local version saves to files in the folder (`betas.json`, `logbook.json`, `worldcup.json`). It also has the "Everything" category, with every boulder scan in the archive.
+
+## Set up accounts (site owner, once)
+
+Accounts run on a free [Supabase](https://supabase.com/) project. Until this is done the Sign in button stays hidden.
+
+1. Create a Supabase project. In **SQL Editor**, paste all of `supabase.sql` and press **Run**.
+2. Under **Authentication → URL Configuration**, set the Site URL to your GitHub Pages link and add it to the Redirect URLs too.
+3. Emails (confirming an address, resetting a password): Supabase's built-in sender only reaches your own team, so add an SMTP provider under **Authentication → Emails**. To start without one, turn off **Confirm email** in the Email sign-in provider; "Forgot password?" then won't work for visitors.
+4. Put the project URL and the **publishable** (or `anon`) key in `accounts.json` and push it. That key is meant to be public. Never put a `secret` or `service_role` key there: it gives access to everyone's data.
 
 ## Files
 
@@ -28,6 +37,8 @@ The local version saves to files in the folder (`betas.json`, `logbook.json`, `w
 | `archive.json` | Index of the OnlineObservation scans (rebuild with `build-archive.ps1`) |
 | `worldcup.json` | The World Cup boulders, each with its replay video and start time |
 | `betas.json` | Hand-saved replay timestamps |
+| `accounts.json` | Which Supabase project holds the accounts (empty = no accounts) |
+| `supabase.sql` | Database setup for accounts |
 | `finals.json` | Optional hand-made list of finals videos |
 | `serve.ps1`, `start.bat` | The small local server |
 

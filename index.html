@@ -30,6 +30,7 @@
   .logo { font-family: 'Archivo Black', sans-serif; font-size: 20px; color: var(--chalk); text-decoration: none; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
   .logo span { color: var(--accent); }
   .icon-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; background: var(--panel); border: 1px solid var(--line); color: var(--text-2); border-radius: 8px; padding: 0 12px; font-weight: 500; font-size: 14px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .icon-btn[hidden] { display: none; }
   .icon-btn:hover { background: var(--panel-2); color: var(--chalk); }
   .icon-btn.sq { width: 36px; padding: 0; justify-content: center; }
 
@@ -170,10 +171,10 @@
   @media (max-width: 700px) { .notes { grid-template-columns: 1fr; } }
 
   /* ---------- Drawers ---------- */
-  #settings, #logbook { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); background: var(--panel); border-left: 1px solid var(--line); z-index: 50; transform: translateX(100%); transition: transform .3s var(--ease); padding: 20px 24px; overflow-y: auto; }
-  #settings.open, #logbook.open { transform: none; box-shadow: -16px 0 48px rgba(0,0,0,.4); }
+  #settings, #logbook, #account { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); background: var(--panel); border-left: 1px solid var(--line); z-index: 50; transform: translateX(100%); transition: transform .3s var(--ease); padding: 20px 24px; overflow-y: auto; }
+  #settings.open, #logbook.open, #account.open { transform: none; box-shadow: -16px 0 48px rgba(0,0,0,.4); }
   #logbook { width: min(460px, 100vw); }
-  #settings h3, #logbook h3 { margin: 0 0 20px; font-weight: 500; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  #settings h3, #logbook h3, #account h3 { margin: 0 0 20px; font-weight: 500; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
   .field { margin-bottom: 20px; }
   .field > label, .field > .lbl { display: block; font-weight: 500; font-size: 14px; margin-bottom: 8px; }
   .field small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.5; }
@@ -181,9 +182,15 @@
   .seg button { height: 32px; background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font-size: 13px; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .seg button:hover { color: var(--chalk); }
   .seg button.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
-  .field input[type=number], .field input[type=text], .field input[type=password] { width: 100%; height: 36px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 12px; font: inherit; }
+  .field input[type=number], .field input[type=text], .field input[type=password], .field input[type=email] { width: 100%; height: 36px; background: var(--bg); border: 1px solid var(--line-2); color: var(--chalk); border-radius: 8px; padding: 0 12px; font: inherit; }
   .field > label.toggle, .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; margin-bottom: 16px; cursor: pointer; }
   .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  #account [hidden] { display: none !important; }
+  #account p { margin: 0 0 20px; color: var(--text-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  #account .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  #acc-msg { font-size: 13px; line-height: 1.5; color: var(--text-2); }
+  #acc-msg.bad { color: var(--warn); }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
   .two { display: flex; gap: 8px; align-items: center; }
   .web .local-only, html:not(.web) .web-only { display: none !important; }
   .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mb8 { margin-bottom: 8px; }
@@ -217,7 +224,8 @@
     #answer { padding: 60px 0 calc(12px + env(safe-area-inset-bottom)); }
     .row input { min-width: 0; }
     .results button { flex-basis: 160px; }
-    #settings, #logbook { padding: 16px; }
+    #settings, #logbook, #account { padding: 16px; }
+    #account input { font-size: 16px; }
   }
 </style>
 </head>
@@ -246,6 +254,7 @@
   <a class="logo" href="#" id="home">Beta<span>Cups</span></a>
   <div class="row">
     <button class="icon-btn" id="open-logbook"><svg class="i"><use href="#i-book"/></svg><span class="t">Logbook</span></button>
+    <button class="icon-btn" id="open-account" hidden><svg class="i"><use href="#i-user"/></svg><span class="t" id="account-label">Sign in</span></button>
     <button class="icon-btn" id="open-settings"><svg class="i"><use href="#i-settings"/></svg><span class="t">Settings</span></button>
   </div>
 </header>
@@ -303,7 +312,7 @@
   <div id="status"></div>
   <aside id="thoughts">
     <div class="note-head"><span><svg class="i"><use href="#i-pen"/></svg>Your beta</span><button class="x" id="thoughts-close" title="Hide (T)" aria-label="Hide"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <textarea id="thoughts-text" placeholder="How would you climb it?"></textarea>
+    <textarea maxlength="20000" id="thoughts-text" placeholder="How would you climb it?"></textarea>
     <small>Saved to your logbook as you type.</small>
   </aside>
   <div id="controls">
@@ -337,8 +346,8 @@
     <button class="ctl" id="ans-save">Use link</button>
   </div>
   <div class="notes">
-    <label><span class="lbl"><svg class="i"><use href="#i-pen"/></svg>Your beta, before the reveal</span><textarea id="ans-thoughts" placeholder="What you planned while observing"></textarea></label>
-    <label><span class="lbl"><svg class="i"><use href="#i-bulb"/></svg>What I learned</span><textarea id="ans-review" placeholder="What did they do differently? Key moves, body positions, tricks you missed"></textarea></label>
+    <label><span class="lbl"><svg class="i"><use href="#i-pen"/></svg>Your beta, before the reveal</span><textarea maxlength="20000" id="ans-thoughts" placeholder="What you planned while observing"></textarea></label>
+    <label><span class="lbl"><svg class="i"><use href="#i-bulb"/></svg>What I learned</span><textarea maxlength="20000" id="ans-review" placeholder="What did they do differently? Key moves, body positions, tricks you missed"></textarea></label>
   </div>
   <div class="row msg">
     <a id="ans-sketchfab" class="src-link" target="_blank" rel="noreferrer">Open 3D model on Sketchfab<svg class="i"><use href="#i-external"/></svg></a>
@@ -350,6 +359,30 @@
   <input type="text" id="log-search" placeholder="Search" autocomplete="off">
   <div id="log-summary"></div>
   <div id="log-list"></div>
+</aside>
+
+<aside id="account">
+  <h3>Account <button class="icon-btn sq" id="close-account" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h3>
+  <form id="acc-form">
+    <p id="acc-intro">Sign in to keep your logbook and notes on all your devices. Boulders already in this browser are added to your account.</p>
+    <div class="field" id="acc-email-field"><label for="acc-email">Email</label><input type="email" id="acc-email" autocomplete="username" required></div>
+    <div class="field"><label for="acc-pass" id="acc-pass-label">Password</label><input type="password" id="acc-pass" autocomplete="current-password" required></div>
+    <div class="row">
+      <button class="ctl primary" id="acc-submit" type="submit">Sign in</button>
+      <button class="ctl" id="acc-signup" type="button">Create account</button>
+    </div>
+    <div class="row"><button class="link-btn" id="acc-forgot" type="button">Forgot password?</button></div>
+  </form>
+  <div id="acc-in" hidden>
+    <p>Signed in as <b id="acc-who"></b></p>
+    <p id="acc-sync"></p>
+    <div class="row">
+      <button class="ctl" id="acc-syncnow">Sync now</button>
+      <button class="ctl" id="acc-signout">Sign out</button>
+    </div>
+    <div class="row"><button class="link-btn" id="acc-delete">Delete account</button></div>
+  </div>
+  <div id="acc-msg" role="status"></div>
 </aside>
 
 <aside id="settings">
@@ -393,7 +426,7 @@
     <input type="password" id="set-ytkey" placeholder="AIza…" autocomplete="off">
     <button class="ctl mt8 local-only" id="set-findreplays"><svg class="i"><use href="#i-search"/></svg>Find replays for new World Cup boulders</button>
     <small id="findreplays-msg" class="local-only"></small>
-    <small class="web-only">Only needed for the few boulders without a stored replay; without a key those open a YouTube search instead. The key and everything you save (timestamps, logbook, notes) stay in this browser.</small>
+    <small class="web-only">Only needed for the few boulders without a stored replay; without a key those open a YouTube search instead. The key and your saved timestamps stay in this browser; so do your logbook and notes, unless you sign in to an account.</small>
     <small class="local-only">Normally read from config.json in the BetaCups folder. A key typed here overrides it (stored only in this browser). The reveal checks betas.json, then finals.json, then searches YouTube.</small>
   </div>
 </aside>
@@ -515,8 +548,13 @@ function onSettingChanged(key) {
   if (key === 'ghostHeight') $('ghost-tag').textContent = S.ghostHeight.toFixed(2) + ' m';
   if (key === 'hideName' && cur) $('title-name').textContent = displayName(cur);
 }
-$('open-settings').onclick = () => { $('logbook').classList.remove('open'); $('settings').classList.toggle('open'); };
-$('close-settings').onclick = () => $('settings').classList.remove('open');
+// Side drawers: only one is open at a time.
+const DRAWERS = ['settings', 'logbook', 'account'];
+const openDrawer = () => DRAWERS.find(id => $(id).classList.contains('open'));
+const closeDrawers = () => DRAWERS.forEach(id => $(id).classList.remove('open'));
+const toggleDrawer = id => { const show = openDrawer() !== id; closeDrawers(); $(id).classList.toggle('open', show); };
+$('open-settings').onclick = () => toggleDrawer('settings');
+for (const id of DRAWERS) $('close-' + id).onclick = closeDrawers;
 
 /* ---------------- archive ---------------- */
 const NOT_BOULDER = /\b(lead|route|speed)\b/i;
@@ -727,7 +765,7 @@ async function spin(given) {
   phase = 'loading';
   $('stage').classList.remove('revealed');
   unloadModel();
-  resetTimer(); $('timer').textContent = ''; closeAnswer(); $('settings').classList.remove('open'); $('logbook').classList.remove('open');
+  resetTimer(); $('timer').textContent = ''; closeAnswer(); closeDrawers();
   $('start').classList.add('hidden'); $('reel').classList.add('show');
   $('reel-sub').textContent = 'Searching the archive…';
   $('reel-strip').textContent = '…';
@@ -1211,7 +1249,7 @@ async function reveal() {
   // World Cup boulders find their video automatically; the paste-a-link box is for everything else.
   $('ans-linkrow').style.display = m.wc ? 'none' : '';
   const entry = logEntry(m);
-  entry.revealed = true; saveLogbook();
+  entry.revealed = true; saveLogbook(entry);
   $('ans-thoughts').value = entry.thoughts || '';
   $('ans-review').value = entry.review || '';
   $('answer').classList.add('show');
@@ -1682,10 +1720,15 @@ $('home').onclick = e => {
 
 /* ---------------- logbook ---------------- */
 // logbook.json in the BetaCups folder: one entry per boulder you opened, with your notes.
+// In web mode it lives in browser storage instead, separately for each account (and for nobody signed in).
 let logbook = [];
+let account = store.get('betacups-account', null); // { id, email } of the signed-in user, remembered so their logbook shows offline too
+const GUEST_LOG = 'betacups-logbook';
+const logKey = () => account ? GUEST_LOG + ':' + account.id : GUEST_LOG;
+const readLog = key => { const l = store.get(key, []); return Array.isArray(l) ? l : []; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function loadLogbook() {
-  if (WEB) { const l = store.get('betacups-logbook', []); logbook = Array.isArray(l) ? l : []; }
+  if (WEB) logbook = readLog(logKey());
   else try {
     const r = await fetch('logbook.json', { cache: 'no-store' });
     if (r.ok) { const j = await r.json(); logbook = Array.isArray(j.entries) ? j.entries : []; }
@@ -1704,27 +1747,28 @@ function logEntry(m, create = true) {
   return e;
 }
 let logSaveT = null;
-function saveLogbook(now) {
+function saveLogbook(changed) { // changed: the entry to send to the account, if signed in
   clearTimeout(logSaveT);
+  if (changed) queueSync(changed.uid);
   const go = async () => {
     logSaveT = null;
-    if (WEB) { store.set('betacups-logbook', logbook); return; }
+    if (WEB) { store.set(logKey(), logbook); return; }
     const text = '{"entries": [\n' + logbook.map(e => '  ' + JSON.stringify(e)).join(',\n') + '\n]}\n';
     try {
       const r = await fetch('api/logbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
       if (!r.ok) throw new Error('server error ' + r.status);
     } catch (e) { status('Could not save logbook.json: ' + e.message); }
   };
-  if (now) go(); else logSaveT = setTimeout(go, 600);
+  logSaveT = setTimeout(go, 600);
   if ($('logbook').classList.contains('open')) renderLogbook();
 }
-window.addEventListener('beforeunload', () => { if (logSaveT) { clearTimeout(logSaveT); if (WEB) { store.set('betacups-logbook', logbook); return; } navigator.sendBeacon && navigator.sendBeacon('api/logbook', new Blob(['{"entries": ' + JSON.stringify(logbook) + '}'], { type: 'application/json' })); } });
+window.addEventListener('beforeunload', () => { if (logSaveT) { clearTimeout(logSaveT); if (WEB) { store.set(logKey(), logbook); return; } navigator.sendBeacon && navigator.sendBeacon('api/logbook', new Blob(['{"entries": ' + JSON.stringify(logbook) + '}'], { type: 'application/json' })); } });
 function logVisit(m) {
   const e = logEntry(m);
   e.visits = (e.visits || 0) + 1;
   e.lastVisited = new Date().toISOString();
   logbook.splice(logbook.indexOf(e), 1); logbook.unshift(e); // most recent first
-  saveLogbook();
+  saveLogbook(e);
 }
 const fmtDate = iso => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
 function renderLogbook() {
@@ -1755,8 +1799,241 @@ $('log-list').onclick = ev => {
   spin(m);
 };
 $('log-search').oninput = renderLogbook;
-$('open-logbook').onclick = () => { $('settings').classList.remove('open'); renderLogbook(); $('logbook').classList.toggle('open'); };
-$('close-logbook').onclick = () => $('logbook').classList.remove('open');
+$('open-logbook').onclick = () => { renderLogbook(); toggleDrawer('logbook'); };
+
+/* ---------------- accounts ---------------- */
+// Optional: accounts.json points to a Supabase project (see README), which handles sign-in and holds one row per logbook entry.
+// The browser copy (or logbook.json) stays the working copy; syncing merges it with the account's rows in both directions.
+const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+const SB_HASH = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
+let accountsCfg = null, sbP = null, session = null, recovering = false, syncNote = '';
+
+async function initAccounts() {
+  try { const r = await fetch('accounts.json', { cache: 'no-store' }); if (r.ok) accountsCfg = await r.json(); } catch {}
+  if (!accountsCfg?.supabaseUrl || !accountsCfg?.supabaseKey) { accountsCfg = null; return; }
+  $('open-account').hidden = false;
+  renderAccount();
+  // The library is only loaded for people who use an account, or who arrive from an account email.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('error_description')) { accMsg(hash.get('error_description'), true); toggleDrawer('account'); }
+  if (account || hash.has('access_token')) getSb().catch(() => { syncNote = 'Could not reach the account service.'; renderAccount(); });
+}
+function getSb() {
+  return sbP ||= new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = SB_SRC; s.integrity = SB_HASH; s.crossOrigin = 'anonymous';
+    s.onload = ok; s.onerror = () => { s.remove(); fail(new Error('Could not load the account service. Are you online?')); };
+    document.head.append(s);
+  }).then(() => {
+    const sb = window.supabase.createClient(accountsCfg.supabaseUrl, accountsCfg.supabaseKey);
+    // Supabase calls must not run inside this callback, hence the timeout.
+    sb.auth.onAuthStateChange((event, s) => setTimeout(() => onAuth(event, s), 0));
+    return sb;
+  }).catch(e => { sbP = null; throw e; });
+}
+async function onAuth(event, s) {
+  await logbookReady;
+  const wasIn = session?.user.id;
+  session = s;
+  if (event === 'PASSWORD_RECOVERY') { recovering = true; accMsg(''); closeDrawers(); toggleDrawer('account'); }
+  if (s) {
+    setAccount({ id: s.user.id, email: s.user.email });
+    if (wasIn !== s.user.id) syncLog(true);
+  } else if (event === 'SIGNED_OUT') { recovering = false; setAccount(null); }
+  renderAccount();
+}
+// Switches to another person's logbook. Each account has its own browser copy, so unsynced changes wait there for the next sign-in.
+function setAccount(a) {
+  if (account?.id !== a?.id) {
+    if (WEB && logSaveT) { clearTimeout(logSaveT); logSaveT = null; store.set(logKey(), logbook); }
+    dirty.clear(); clearTimeout(syncT); syncNote = '';
+    account = a;
+    if (WEB) { logbook = readLog(logKey()); if (!a) showNotes(); }
+    renderLogbook();
+  }
+  account = a;
+  store.set('betacups-account', a);
+}
+// Puts the open boulder's notes on screen after the logbook changed underneath it.
+function showNotes() {
+  if (!cur) return;
+  const e = logEntry(cur, false) || {};
+  for (const [id, v] of [['thoughts-text', e.thoughts], ['ans-thoughts', e.thoughts], ['ans-review', e.review]])
+    if ($(id).value !== (v || '')) $(id).value = v || '';
+}
+
+/* ---- merging ---- */
+const normEntry = e => ({ uid: e.uid, name: e.name || '', label: e.label || '', firstVisited: e.firstVisited || '', lastVisited: e.lastVisited || '',
+  visits: Number(e.visits) || 0, revealed: !!e.revealed, thoughts: e.thoughts || '', thoughtsAt: e.thoughtsAt || '', review: e.review || '', reviewAt: e.reviewAt || '' });
+const sameEntry = (a, b) => JSON.stringify(normEntry(a)) === JSON.stringify(normEntry(b));
+// Two copies of one boulder. The newest edit of each note wins; on a tie, b does. keepBoth is for logbooks that
+// were written separately and meet for the first time: there, neither text replaces the other.
+function mergeEntry(a, b, keepBoth) {
+  a = normEntry(a); b = normEntry(b);
+  const last = a.lastVisited > b.lastVisited ? a : b, other = last === a ? b : a;
+  const out = { ...last, name: last.name || other.name, label: last.label || other.label,
+    firstVisited: [a.firstVisited, b.firstVisited].filter(Boolean).sort()[0] || '',
+    visits: Math.max(a.visits, b.visits), revealed: a.revealed || b.revealed };
+  for (const f of ['thoughts', 'review']) {
+    const at = f + 'At', win = a[at] > b[at] ? a : b, lose = win === a ? b : a;
+    out[f] = win[f]; out[at] = win[at];
+    if (keepBoth && !win[f].includes(lose[f])) {
+      out[f] = lose[f].includes(win[f]) ? lose[f] : win[f] + '\n\n' + lose[f];
+      out[at] = new Date().toISOString();
+    }
+  }
+  return out;
+}
+function mergeIntoLogbook(entries, keepBoth) {
+  const byUid = new Map(logbook.map(e => [e.uid, e]));
+  let changed = false;
+  for (const r of entries) {
+    const mine = byUid.get(r.uid);
+    if (!mine) { const e = normEntry(r); logbook.push(e); byUid.set(e.uid, e); changed = true; continue; }
+    const m = mergeEntry(mine, r, keepBoth);
+    if (!sameEntry(m, mine)) { Object.assign(mine, m); changed = true; }
+  }
+  if (changed) logbook.sort((a, b) => (b.lastVisited || '').localeCompare(a.lastVisited || ''));
+  return changed;
+}
+
+/* ---- syncing ---- */
+const UID = /^[0-9a-f]{32}$/;
+const dirty = new Set(); // boulders changed here since the last sync
+let syncT = null, syncP = null, needFull = false, lastFull = 0;
+function queueSync(uid) {
+  if (!account) return;
+  dirty.add(uid);
+  clearTimeout(syncT); syncT = setTimeout(() => syncLog(), 2500);
+}
+// One sync at a time; a request made during one runs right after it. Resolves to whether everything is saved.
+function syncLog(full) {
+  if (full) needFull = true;
+  if (!session) return Promise.resolve(false);
+  return syncP = (syncP || Promise.resolve()).then(syncOnce);
+}
+async function syncOnce() {
+  const id = account?.id;
+  if (!session || !id) return false;
+  if (!needFull && !dirty.size) return true;
+  clearTimeout(syncT);
+  const full = needFull || dirty.size > 50, uids = [...dirty];
+  needFull = false; dirty.clear();
+  syncNote = 'Syncing…'; renderAccount();
+  try {
+    const sb = await getSb(), rows = [];
+    for (let from = 0; ; from += 1000) {
+      let q = sb.from('logbook').select('uid, entry').eq('user_id', id).order('uid').range(from, from + 999);
+      if (!full) q = q.in('uid', uids);
+      const { data, error } = await q;
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    if (account?.id !== id) return false; // signed out meanwhile
+    const remote = new Map(rows.map(r => [r.uid, { ...r.entry, uid: r.uid }]));
+    const firstLink = !WEB && store.get('betacups-linked', null) !== id; // logbook.json meets this account for the first time
+    let changed = mergeIntoLogbook([...remote.values()], firstLink);
+    // Boulders visited in this browser before signing in move into the account.
+    const guest = WEB && full ? readLog(GUEST_LOG).filter(e => e && UID.test(e.uid)) : [];
+    if (guest.length) {
+      changed = mergeIntoLogbook(guest, true) || changed;
+      store.set(logKey(), logbook);
+      if (readLog(logKey()).length === logbook.length) store.set(GUEST_LOG, []); // only once safely stored
+    }
+    if (changed) { saveLogbook(); showNotes(); renderLogbook(); }
+    const send = logbook.filter(e => UID.test(e.uid) && (full || uids.includes(e.uid)) && !(remote.has(e.uid) && sameEntry(e, remote.get(e.uid))))
+      .map(e => ({ user_id: id, uid: e.uid, entry: normEntry(e) }));
+    for (let i = 0; i < send.length; i += 200) {
+      const { error } = await sb.from('logbook').upsert(send.slice(i, i + 200), { onConflict: 'user_id,uid' });
+      if (error) throw error;
+    }
+    if (account?.id !== id) return false;
+    if (firstLink) store.set('betacups-linked', id);
+    if (full) lastFull = Date.now();
+    syncNote = 'Logbook synced at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.';
+    return true;
+  } catch (e) {
+    if (account?.id === id) {
+      if (full) needFull = true;
+      uids.forEach(u => dirty.add(u));
+      syncNote = 'Not synced: ' + e.message + '. Your changes are kept on this device and sent next time.';
+    }
+    return false;
+  } finally { renderAccount(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (dirty.size) syncLog(); }
+  else if (Date.now() - lastFull > 30000) syncLog(true);
+});
+window.addEventListener('online', () => syncLog(true));
+
+/* ---- account drawer ---- */
+function accMsg(t, bad) { $('acc-msg').textContent = t || ''; $('acc-msg').classList.toggle('bad', !!bad); }
+function renderAccount() {
+  const on = !!session && !recovering;
+  $('account-label').textContent = session ? 'Account' : 'Sign in';
+  $('acc-form').hidden = on; $('acc-in').hidden = !on;
+  $('acc-who').textContent = session?.user.email || '';
+  $('acc-sync').textContent = syncNote;
+  $('acc-intro').hidden = recovering; $('acc-email-field').hidden = recovering; $('acc-email').disabled = recovering;
+  $('acc-signup').hidden = recovering; $('acc-forgot').hidden = recovering;
+  $('acc-pass-label').textContent = recovering ? 'New password' : 'Password';
+  $('acc-submit').textContent = recovering ? 'Save password' : 'Sign in';
+  if (!$('acc-email').value && account) $('acc-email').value = account.email || '';
+}
+$('open-account').onclick = () => { toggleDrawer('account'); renderAccount(); };
+// Runs one account action with the buttons disabled, and shows its message or error.
+async function accDo(fn) {
+  const btns = $('account').querySelectorAll('.ctl, .link-btn');
+  btns.forEach(b => b.disabled = true); accMsg('One moment…');
+  try { accMsg(await fn(await getSb())); }
+  catch (e) { accMsg(e.message, true); }
+  finally { btns.forEach(b => b.disabled = false); }
+}
+const must = ({ data, error }) => { if (error) throw error; return data; };
+const returnTo = () => location.href.split('#')[0];
+const goodPass = () => { if ($('acc-pass').value.length < 8) throw new Error('Use a password of at least 8 characters.'); return $('acc-pass').value; };
+$('acc-form').onsubmit = ev => {
+  ev.preventDefault();
+  accDo(async sb => {
+    if (recovering) { must(await sb.auth.updateUser({ password: goodPass() })); recovering = false; renderAccount(); }
+    else must(await sb.auth.signInWithPassword({ email: $('acc-email').value.trim(), password: $('acc-pass').value }));
+    $('acc-pass').value = '';
+  });
+};
+$('acc-signup').onclick = () => {
+  if (!$('acc-form').reportValidity()) return;
+  accDo(async sb => {
+    const d = must(await sb.auth.signUp({ email: $('acc-email').value.trim(), password: goodPass(), options: { emailRedirectTo: returnTo() } }));
+    $('acc-pass').value = '';
+    return d.session ? '' : 'Check your email and open the link to finish. Already have an account? Sign in instead.';
+  });
+};
+$('acc-forgot').onclick = () => {
+  if (!$('acc-email').reportValidity()) return;
+  accDo(async sb => {
+    must(await sb.auth.resetPasswordForEmail($('acc-email').value.trim(), { redirectTo: returnTo() }));
+    return 'If that email has an account, a reset link is on its way.';
+  });
+};
+$('acc-syncnow').onclick = () => accDo(async () => { await syncLog(true); });
+// Signing out takes the account's logbook out of this browser (logbook.json stays), but only once it is all saved.
+async function leave(sb, dropCopy) {
+  const key = logKey();
+  must(await sb.auth.signOut({ scope: 'local' }));
+  session = null; setAccount(null); renderAccount();
+  if (WEB && dropCopy) try { localStorage.removeItem(key); } catch {}
+}
+$('acc-signout').onclick = () => accDo(async sb => {
+  const saved = await syncLog(true);
+  if (!saved && !confirm('Your last changes could not be synced. Sign out anyway? They stay in this browser and sync when you sign in here again.')) return '';
+  await leave(sb, saved);
+});
+$('acc-delete').onclick = () => {
+  if (!confirm('Delete your account and the logbook saved in it? This cannot be undone.')) return;
+  accDo(async sb => { must(await sb.rpc('delete_account')); await leave(sb, true); return 'Your account was deleted.'; });
+};
 
 /* ---------------- thoughts + review ---------------- */
 function setThoughtsVisible(on) {
@@ -1770,8 +2047,9 @@ const noteInput = (field, mirror) => ev => {
   if (!cur) return;
   const e = logEntry(cur);
   e[field] = ev.target.value;
+  e[field + 'At'] = new Date().toISOString(); // the newest edit wins when devices are merged
   if (mirror) $(mirror).value = ev.target.value;
-  saveLogbook();
+  saveLogbook(e);
 };
 $('thoughts-text').oninput = noteInput('thoughts', 'ans-thoughts');
 $('ans-thoughts').oninput = noteInput('thoughts', 'thoughts-text');
@@ -1784,11 +2062,11 @@ window.addEventListener('keydown', e => {
   if (k === 'escape') {
     if (fly.on) stopFly();
     else if (ghost.placing) { ghost.placing = false; $('place-hint').classList.remove('on'); }
-    else if ($('settings').classList.contains('open')) $('settings').classList.remove('open');
-    else if ($('logbook').classList.contains('open')) $('logbook').classList.remove('open');
+    else if (openDrawer()) closeDrawers();
     else if (phase === 'answer') $('ans-back').click();
     return;
   }
+  if (e.target.closest?.('#account')) return; // Space presses the account buttons instead of spinning
   if (k === ' ') {
     e.preventDefault();
     if (phase === 'idle') spin();
@@ -1810,10 +2088,11 @@ window.__betacups = { ghost, get api() { return api; }, get cur() { return cur; 
 
 initSettings();
 loadBetas();
-loadLogbook();
+const logbookReady = loadLogbook();
 setThoughtsVisible(S.showThoughts);
 Promise.all([loadArchive(), loadWorldcup()]).then(syncWorldcup);
 loadConfig();
+initAccounts();
 setGhost(S.ghost);
 })();
 </script>
